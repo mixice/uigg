@@ -34,6 +34,7 @@ error, done,
 step, crumb, reminder, n, notice, item, cont, alia, hint, images, add) {display: block;}
 .transition,.btn,a {transition-duration: .3s;}
 html,body {height: 100%;}
+include {display: contents;}
 :where(html, body, .avatar, .upload-group, swiper-slide) {background-size: cover;}
 :where(html, body, input, select, textarea, button) {font-size: 14px;}
 :where(html) {-webkit-font-smoothing: antialiased;}
@@ -711,7 +712,7 @@ choice {cursor: pointer;
 
 .form {
     item {display: flex;align-items: center;width: 100%;padding: 5px;min-height: 50px;
-        alia {width: 120px;text-transform: capitalize;white-space: nowrap;text-overflow: ellipsis;overflow: hidden;padding-right: 10px;}
+        alia {width: 120px;text-transform: capitalize;white-space: nowrap;text-overflow: ellipsis;overflow: hidden;padding-right: 10px;flex-shrink: 0;}
         cont {display: contents;min-width: 0;
             & > *:not(.tox), .parent > * {margin-left:  5px;margin-right: 5px;}
             & > *:first-child, .parent > *:first-child {margin-left: 0;}

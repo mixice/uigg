@@ -1591,12 +1591,7 @@ const Uigg = {
     mount(root = document){
         root = normalizeRoot(root)
         if(!root) return null
-        initCustomElements(root)
-        initState(root)
-        initPage(root); initFullscreen(root); initSmooth(root);
-        initReturn(root); initTop(root); initPopLinks(root); initToggle(root);
-        initAutoTextarea(root); initImages(root); initRandom(root); initClue(root);
-        initCopy(root); initRange(root); initDrag(root); initForm(root)
+        initCustomElements(root); initState(root); initPage(root); initFullscreen(root); initSmooth(root); initReturn(root); initTop(root); initPopLinks(root); initToggle(root); initAutoTextarea(root); initImages(root); initRandom(root); initClue(root); initCopy(root); initRange(root); initDrag(root); initForm(root)
         return root
     },
     init(root = document){
@@ -1610,6 +1605,52 @@ const Uigg = {
     tip, alert: alertFn, confirm: confirmFn, prompt: promptFn, notify, notifyRemove, countdown(date){countdownFn(date)}, disable, mobile, touch, alone, state, setCookie, getCookie, isMobileView, $, $$, _, ready, initCopy, form: formController, images: initImages, Images,
     lang: (key) => _langData ? (langRead(key, _langData) || key) : key,
 }
+
+// ============ Include ============
+;(function(){
+    if (typeof window === 'undefined') return
+    const pending = new Set()
+    let resolved = false
+    window.includesReady = new Promise(resolve => {
+        window.includesResolve = () => {
+            if (resolved) return
+            resolved = true
+            resolve()
+        }
+    })
+    const activateScripts = (container) => {
+        container.querySelectorAll('script').forEach(old => {
+            const s = document.createElement('script');[...old.attributes].forEach(a => s.setAttribute(a.name, a.value))
+            if (!s.src) s.textContent = old.textContent
+            old.replaceWith(s)
+        })
+    }
+    const checkAll = () => {if (pending.size === 0) window.includesResolve()}
+    const loadInclude = (el) => {
+      if (el._uiggInclude) return
+      el._uiggInclude = true
+      const url = el.getAttribute('src')
+      if (!url) return
+      const p = fetch(url)
+            .then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.text() })
+            .then(html => {
+            el.innerHTML = html
+            activateScripts(el)
+            if (window.Uigg?.mount) window.Uigg.mount(el)
+            el.querySelectorAll('include').forEach(loadInclude)
+            })
+        .catch(e => console.error('include error:', url, e))
+        .finally(() => { pending.delete(p); checkAll() })
+      pending.add(p)
+    }
+    const scan = (root = document) => {
+        root.querySelectorAll?.('include').forEach(loadInclude)
+        if (root.matches?.('include')) loadInclude(root)
+    }
+    scan(document)
+    new MutationObserver(muts => {muts.forEach(m => m.addedNodes.forEach(n => {if (n.nodeType === 1) scan(n)}))}).observe(document.documentElement, { childList: true, subtree: true })
+    queueMicrotask(() => queueMicrotask(() => { if (pending.size === 0) window.includesResolve() }))
+})()
 
 // Auto-init on DOM ready
 ready(() => Uigg.init())
