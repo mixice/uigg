@@ -7,17 +7,11 @@ body {background: var(--flash);}
 /* color */
 :root {
 	--color: var(--sapphire);
-	--flash:#f9f9fd;
-	--light:#ebeaf5;
-	--bright:#a49fff;
-	--deep:#4a41c4;
+	--flash:color-mix(in srgb, var(--color) 3%, white);
+	--light:color-mix(in srgb, var(--color) 10%, white);
+	--bright: color-mix(in srgb, var(--color) 40%, white);
+	--deep:color-mix(in srgb, var(--color) 70%, black);
 	--shadow: 0 5px 5px color-mix(in srgb, var(--sapphire) 5%, transparent);
-}
-
-@media(max-width:640px){
-	:root {
-		--shadow: 0 .05rem .05rem color-mix(in srgb, var(--sapphire) 5%, transparent);
-	}
 }
 
 /* btn */
@@ -25,8 +19,14 @@ body {background: var(--flash);}
 .btn-med {height: 40px;line-height: 40px;}
 .btn-empty {background-color: white;box-shadow: none;}
 
+.btn.bg-orange {box-shadow: 0 3px 5px color-mix(in srgb, var(--orange) 30%, white);}
+.btn.bg-red {box-shadow: 0 3px 5px color-mix(in srgb, var(--red) 30%, white);}
+.btn.bg-green {box-shadow: 0 3px 5px color-mix(in srgb, var(--green) 30%, white);}
+.btn.bg-blue {box-shadow: 0 3px 5px color-mix(in srgb, var(--blue) 30%, white);}
+.btn.bg-purple {box-shadow: 0 3px 5px color-mix(in srgb, var(--purple) 30%, white);}
+
 @media(max-width:640px){
-	.btn {box-shadow: 0 .05rem .05rem var(--bright);font-size: .22rem;}
+	.btn {font-size: .22rem;}
 	.btn-med {height: .5rem;line-height: .5rem;}
 	.btn-empty {box-shadow: none;}
 }
@@ -268,10 +268,17 @@ page {padding:20px 0;
 			a.ico {padding: .1rem;}
 			label {padding: 0 .05rem;}
 		}
-        &[stack] {
-			td,th {max-width: 100%;}
+        &[stack] tbody tr {border-color: var(--light);
+			td,th {max-width: 100%;
+				&:not(:last-child) {border-color: var(--light);}
+			}
 		}
 	}
+}
+
+/* form */
+.form {
+	.code.btn {border-radius: 100px;}
 }
 
 /* tab */
@@ -367,4 +374,12 @@ pop-title {border-bottom-color: var(--light);}
 		a {padding: .1rem;border-radius: .1rem;}
 	}
 }
+
+/* reminder */
+reminder {background-color: var(--flash);border-color: var(--light);border-radius: 10px;}
+
+@media(max-width:640px){
+	reminder {border-radius: .1rem;}
+}
+
 

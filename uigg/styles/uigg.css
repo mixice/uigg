@@ -886,17 +886,17 @@ table {width: 100%;border-collapse: collapse;
     td {vertical-align: middle;text-align: center;height: 50px;padding: 0 10px;border: 0;}
     th {text-transform: capitalize;position: sticky;left: 0;border-right: 1px var(--000-1) solid;z-index: 1;}
     thead {
-        th,td {font-weight: bold;text-transform: capitalize;border-bottom: 2px var(--color) solid;}
+        th, td {font-weight: bold;text-transform: capitalize;border-bottom: 2px var(--color) solid;}
     }
     tbody {
+        th {font-weight: normal;}
         tr {background-color: white;
             &:nth-child(2n) {background-color: var(--f7);}
             &:hover {background-color: var(--eee);}
         }
     }
     tfoot tr:first-child {
-        th,
-        td {border-top: 1px var(--color) solid;}
+        th, td {border-top: 1px var(--color) solid;font-weight: normal;}
     }
 }
 
