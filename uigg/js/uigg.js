@@ -1216,6 +1216,20 @@ function initClue(root = document){
         if(clue){el.setAttribute('clue', clue); el.removeAttribute('title')}
     })
 }
+function initStack(root = document){
+    scoped(root, '.table[stack]').forEach(t => {
+        const write = () => {
+            const heads = [...(t.tHead?.rows[0]?.cells || [])].map(c => c.textContent.trim())
+            if(!heads.length) return
+            t.querySelectorAll('tbody tr').forEach(tr => [...tr.cells].forEach((c, i) => heads[i] != null && c.setAttribute('label', heads[i])))
+        }
+        write()
+        if(!t._uiggStackObserve){
+            t._uiggStackObserve = new MutationObserver(write)
+            t._uiggStackObserve.observe(t, {childList: true, subtree: true})
+        }
+    })
+}
 function initCopy(root = document){
     scoped(root, '[copy-btn]').forEach(btn => {
         if(btn._uiggCopyInit) return
@@ -1591,7 +1605,7 @@ const Uigg = {
     mount(root = document){
         root = normalizeRoot(root)
         if(!root) return null
-        initCustomElements(root); initState(root); initPage(root); initFullscreen(root); initSmooth(root); initReturn(root); initTop(root); initPopLinks(root); initToggle(root); initAutoTextarea(root); initImages(root); initRandom(root); initClue(root); initCopy(root); initRange(root); initDrag(root); initForm(root)
+        initCustomElements(root); initState(root); initPage(root); initFullscreen(root); initSmooth(root); initReturn(root); initTop(root); initPopLinks(root); initToggle(root); initAutoTextarea(root); initImages(root); initRandom(root); initClue(root); initStack(root); initCopy(root); initRange(root); initDrag(root); initForm(root)
         return root
     },
     init(root = document){
@@ -1658,11 +1672,11 @@ ready(() => Uigg.init())
 // Attach to window for <script> tag usage
 if(typeof window !== 'undefined'){
     window.Uigg = Uigg
-    for(const [k,v] of [['mount', root => Uigg.mount(root)],['state',state],['tip',tip],['notify',notify],['touch',touch],['alone',alone],['lang',Uigg.lang],['form',formController],['images',initImages],['Images',Images],['disable',disable],['mobile',mobile],['setCookie',setCookie],['getCookie',getCookie],['countdown',countdownFn],['ready',ready],['initLang',initLang]]) window[k] = v
+    for(const [k,v] of [['mount', root => Uigg.mount(root)],['state',state],['tip',tip],['notify',notify],['touch',touch],['alone',alone],['lang',Uigg.lang],['form',formController],['images',initImages],['Images',Images],['disable',disable],['mobile',mobile],['setCookie',setCookie],['getCookie',getCookie],['countdown',countdownFn],['ready',ready],['initLang',initLang],['initStack',initStack]]) window[k] = v
     // External scripts should use Uigg.$(), Uigg.$$() and Uigg._() instead.
 }
 
 // ES module exports (works with import when type="module")
 export {Uigg, Load, Music, Name, Nav, Tab, Pop, Menu, Scaler, Choice, Progress, Drop, Rate, Hop, Fold, Crumb, Notice, Swiper}
-export {Images, state, initCustomElements, initPage, initLang, initFullscreen, initAudio, initSmooth, initReturn, initTop, initPopLinks, initToggle, initAutoTextarea, initImages, initRandom, initClue, initCopy, initNotifyClose, initRange, initDrag, initForm}
+export {Images, state, initCustomElements, initPage, initLang, initFullscreen, initAudio, initSmooth, initReturn, initTop, initPopLinks, initToggle, initAutoTextarea, initImages, initRandom, initClue, initStack, initCopy, initNotifyClose, initRange, initDrag, initForm}
 export default Uigg
