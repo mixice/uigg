@@ -22,109 +22,81 @@ body > load {}
 .btn {}
 
 /* head */
-.head {position: relative;z-index: 3;}
-.head-cont {}
+.head {position: relative;z-index: 3;
+    .head-cont {}
+}
 .logo {}
 
 /* menu */
-menu {}
-menu x {}
-menu-cont {}
-menu-cont li a {}
-menu-cont li > a {}
-menu-group {}
-menu-group a {}
-menu-list {}
+menu {
+    x {}
+    menu-cont {
+        li {
+            a {}
+            > a {}
+        }
+        menu-group {
+            menu-list {}
+        }
+    }
+}
 
 /* title */
-.title {}
-.title h3 {}
-.title em {}
-.title span {}
+.title {
+    h3 {}
+    em {}
+    span {}
+} 
 
 /* foot */
-.foot {}
-.foot-cont {}
-.foot-copy {}
+.foot {
+    .foot-cont {}
+    .foot-copy {}
+}
 
 /* form */
-.form {}
-.form item {}
-.form item alia {}
-.form item cont {}
-.form item cont input {}
-.form item cont select {}
-.form item cont .code {}
-.form item cont button {}
-.form item hint {}
-
-/* page */
-page {}
-page a {}
-
-/* notice */
-notice {}
-notice marquee {}
-notice .ico {}
-
-/* pop */
-pop {}
-pop-main {}
-pop-title {}
-pop-title h3 {}
-pop-title a {}
-pop-cont {}
-pop-solve {}
+.form {
+    item {
+        alia {}
+        cont {}
+        hint {}
+    }
+}
 
 /* tab */
-tab {}
-tab-list {}
-tab-list li {}
-tab-list li a {}
-tab-list li.active {}
-tab-list li.active a {}
-tab-cont {}
-tab-group {}
+tab {
+    tab-list {
+        li {
+            a {}
+            &.active {
+                a {}
+            }
+        }
+    }
+    tab-cont {
+        tab-group {}
+    }
+}
 
-/* table */
-.table {}
-.table table {}
-.table table tr {}
-.table table td {}
-.table table thead td {}
-.table table tbody td {}
 
-/* list */
-.list {}
-.list li {}
-.list li a {}
-.list li i {}
-
-/* step */
-step {}
-step li {}
-step li i {}
-step.column {}
-
-/* crumb */
-crumb {}
-crumb li {}
-crumb li i {}
-crumb li a {}
 
 /*------------------------------------------------------------------------------------------*/
 
 /* nav */
-nav {}
-nav li {}
-nav li a {}
-nav li a i {}
-nav li a span {}
+nav {
+    li {
+        a {
+            i {}
+            span {}
+        }
+    }
+}
 
 /* name */
-name {}
-name h2 {}
-name a {}
+name {
+    h2 {}
+    a {}
+}
 
 
 

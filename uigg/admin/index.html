@@ -23,27 +23,27 @@
 <section class="admin flex flex-column">
     <!------------------------------------------head start------------------------------------------>
     <section class="head center">
-        <a href="/admin/"><h1 class="logo center"><i></i><span>uigg<em>admin</em></span></h1></a>
+        <a href="/admin/"><h1 class="logo center"><i><img contain src="../images/ico.svg"></i><span>uigg<em>admin</em></span></h1></a>
         <div class="head-cont center">
             <a class="btn sider-toggle"><i class="ico ico-menu"></i></a>
             <drop>
                 <drop-list>
                     <ul>
-                        <li><a>industry</a></li>
-                        <li><a>information</a></li>
-                        <li><a>classify</a></li>
+                        <li><a link="industry">industry</a></li>
+                        <li><a link="information">information</a></li>
+                        <li><a link="classify">classify</a></li>
                     </ul>
                 </drop-list>
             </drop>
         </div>
         <u></u>
         <div class="head-cont center">
-            <a class="mailbox"><i class="ico ico-mail"></i>unread<span>3</span></a>
+            <a class="mailbox" link="mailbox"><i class="ico ico-mail"></i>unread<span>3</span></a>
             <div class="head-info center">
                 <span>welcome<em>mixice</em></span>
-                <a href="" class="ico ico-circular-user"></a>
+                <a link="user" class="ico ico-circular-user"></a>
                 <a class="fullscreen co-orange"></a>
-                <a href="" class="ico ico-close co-red"></a>
+                <a id="logout" class="ico ico-close co-red"></a>
             </div>
         </div>
     </section>
@@ -51,459 +51,32 @@
     <section class="subject">
         <!------------------------------------------sider start------------------------------------------>
         <section class="sider">
-            <div class="sider-search"><input type="text"><button class="ico ico-search"></button></div>
+            <div class="sider-search"><input type="text"><button class="ico ico-search" link="search"></button></div>
             <fold>
                 <h6>basic</h6>
+                <fold-group><fold-title><a link="home"><i class="ico ico-home"></i>home</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="article"><i class="ico ico-document"></i>article</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="fold"><i class="ico ico-knowledge"></i>fold</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="form"><i class="ico ico-file"></i>form</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="list"><i class="ico ico-list"></i>list</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="step"><i class="ico ico-circular-button"></i>step</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="tab"><i class="ico ico-layer"></i>tab</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="table"><i class="ico ico-table"></i>table</a></fold-title></fold-group>
+                <h6>subset</h6>
                 <fold-group>
-                    <fold-title><a href="index.html"><i class="ico ico-home"></i>home</a></fold-title>
-                </fold-group>
-                <fold-group>
-                    <fold-title><a><i class="ico ico-set"></i>setting</a></fold-title>
-                </fold-group>
-                <fold-group>
-                    <fold-title><a><i class="ico ico-app"></i>classify</a></fold-title>
+                    <fold-title><a><i class="ico ico-circular-user"></i>user</a></fold-title>
                     <fold-cont>
-                        <a href="">classify add</a>
-                        <a href="">classify edit</a>
-                    </fold-cont>
-                </fold-group>
-                <fold-group>
-                    <fold-title><a><i class="ico ico-document"></i>article</a></fold-title>
-                    <fold-cont>
-                        <a href="">article add</a>
-                        <a href="">article list</a>
-                    </fold-cont>
-                </fold-group>
-                <h6>integral</h6>
-                <fold-group>
-                    <fold-title><a><i class="ico ico-alipay"></i>recharge</a></fold-title>
-                    <fold-cont>
-                        <a href="">recharge</a>
-                        <a href="">order</a>
-                    </fold-cont>
-                </fold-group>
-                <fold-group>
-                    <fold-title><a><i class="ico ico-wallet"></i>withdrawal</a></fold-title>
-                    <fold-cont>
-                        <a href="">withdrawal</a>
-                        <a href="">order</a>
-                    </fold-cont>
-                </fold-group>
-                <fold-group>
-                    <fold-title><a><i class="ico ico-box"></i>integral</a></fold-title>
-                    <fold-cont>
-                        <a href="">exchange</a>
-                        <a href="">consignment</a>
-                        <a href="">query</a>
-                        <a href="">order</a>
+                        <a>list</a>
+                        <a>add</a>
                     </fold-cont>
                 </fold-group>
                 <h6>other</h6>
-                <fold-group>
-                    <fold-title><a><i class="ico ico-circular-user"></i>user</a></fold-title>
-                </fold-group>
-                <fold-group>
-                    <fold-title><a><i class="ico ico-volume"></i>notice<n>3</n></a></fold-title>
-                </fold-group>
+                <fold-group><fold-title><a><i class="ico ico-volume"></i>notice<n>3</n></a></fold-title></fold-group>
             </fold>
         </section>
         <!------------------------------------------sider end------------------------------------------>
-        <section class="clause">
-            <div class="content">
-                <div class="item">
-                    <notice href=""><a uigg="title"></a></notice>
-                </div>
-            </div>
-            <div class="title"><h4>statistics</h4><u></u><a href="" class="ico ico-alone-right title-more"></a></div>
-            <div class="content">
-                <div class="item">
-                    <div class="statistics">
-                        <li><span>statistics</span><h3>1000.00<em>usd</em></h3>
-                            <a href="" class="btn btn-med btn-empty">play</a>
-                        </li>
-                        <li><span>user</span><h3 class="co-orange">3780</h3>
-                            <a href="" class="btn btn-med btn-empty co-orange">play</a>
-                        </li>
-                        <li><span>bet(USDT)</span><h3 class="co-red">210</h3>
-                            <a href="" class="btn btn-med btn-empty co-red">play</a>
-                        </li>
-                        <li><span>frozen</span><h3 class="co-ccc">3902</h3>
-                            <a href="" class="btn btn-med btn-empty co-333">play</a>
-                        </li>
-                    </div>
-                </div>
-            </div>
-            <div class="title"><i class="ico ico-return-left return"></i><h4>article</h4></div>
-            <div class="content">
-                <div class="title">
-                    <h5>title</h5><cite>Description</cite><u></u>
-                    <a href="" class="btn">submit</a>
-                    <a href="" class="btn">submit</a>
-                </div>
-                <div class="item">
-                    <div class="article">
-                        <p uigg="txt"></p>
-                        <ul>
-                            <li uigg="title"></li>
-                            <li uigg="title"></li>
-                            <li uigg="title"></li>
-                        </ul>
-                        <a pop="pop" class="btn btn-submit">pop</a>
-                    </div>
-                    <reminder>
-                        <h5 uigg="title"></h5>
-                        <p uigg="txt"></p>
-                    </reminder>
-                </div>
-            </div>
-            <div class="title"><h4>table</h4></div>
-            <div class="content">
-                <div class="title">
-                    <h5>title</h5><cite>Description</cite><u></u>
-                    <a href="" class="btn">submit</a>
-                </div>
-                <div class="item">
-                    <form class="form filter" auto>
-                        <item><alia>keyword</alia>
-                            <cont><input type="text" name="keyword"></cont>
-                        </item>
-                        <item><alia>time</alia>
-                            <cont><input type="date" name="time"></cont>
-                        </item>
-                        <item><alia>select</alia>
-                            <cont>
-                                <div class="select">
-                                    <select name="select">
-                                        <option selected disabled>select</option>
-                                        <option>select</option>
-                                    </select>
-                                </div>
-                            </cont>
-                        </item>
-                        <item><alia>choice</alia>
-                            <cont>
-                                <choice name="choice">
-                                    <a>choice</a>
-                                    <choice-list>
-                                        <a>choice</a>
-                                        <a>choice</a>
-                                    </choice-list>
-                                </choice>
-                            </cont>
-                        </item>
-                        <item><cont><a class="btn" submit>search</a></cont></item>
-                    </form>
-                    <table class="table" stack>
-                        <thead>
-                            <tr><th>select</th><td>classify</td><td>input</td><td>operation</td></tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <th><o class="checkbox"></o> list</th>
-                                <td>content</td>
-                                <td><input type="text"></td>
-                                <td><a href="" class="btn btn-empty">add</a>
-                                    <a href="" class="btn btn-empty co-red">view</a>
-                                    <a href="" class="ico ico-edit"></a>
-                                    <a href="" class="ico ico-delete co-red"></a>
-                                </td>
-                            </tr>
-                            <tr>
-                                <th><o class="checkbox"></o> list</th>
-                                <td>content</td>
-                                <td><input type="text"></td>
-                                <td><a href="" class="btn btn-empty">add</a>
-                                    <a href="" class="btn btn-empty co-red">view</a>
-                                    <a href="" class="ico ico-edit"></a>
-                                    <a href="" class="ico ico-delete co-red"></a>
-                                </td>
-                            </tr>
-                            <tr>
-                                <th><o class="checkbox"></o> list</th>
-                                <td>content</td>
-                                <td><input type="text"></td>
-                                <td><a href="" class="btn btn-empty">add</a>
-                                    <a href="" class="btn btn-empty co-red">view</a>
-                                    <a href="" class="ico ico-edit"></a>
-                                    <a href="" class="ico ico-delete co-red"></a>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <page total="100" page="1" limit="10" param="page"></page>
-                </div>
-            </div>
-            <div class="title"><h4>form</h4></div>
-            <div class="content">
-                <div class="title">
-                    <h5>title</h5><cite>Description</cite><u></u>
-                    <a href="" class="btn">submit</a>
-                </div>
-                <div class="item">
-                    <form class="form" auto>
-                        <item><alia>account</alia>
-                            <cont><input class="wide-20" type="text" name="account" required></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>password</alia>
-                            <cont><div class="input wide-20"><input type="password" name="password" required><o class="password"></o></div></cont>
-                            <hint>Password error</hint>
-                        </item>
-                        <item><alia>scaler</alia>
-                            <cont><scaler><input step="1" min="0" max="100" value="1" name="scaler"></scaler></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>radio</alia>
-                            <cont>
-                                <div class="parent" name="radio">
-                                    <o class="radio" data="radio1"></o><span>radio</span>
-                                    <o class="radio" data="radio2"></o><span>radio</span>
-                                    <o class="radio" data="radio3"></o><span>radio</span>
-                                </div>
-                            </cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>checkbox</alia>
-                            <cont>
-                                <div class="parent" name="checkbox">
-                                    <o class="checkbox" data="checkbox1"></o><span>checkbox</span>
-                                    <o class="checkbox" data="checkbox2"></o><span>checkbox</span>
-                                    <o class="checkbox checkbox-all" data="checkboxall"></o><span>checkbox all</span>
-                                </div>
-                            </cont>
-                        </item>
-                        <item><alia>toggle</alia>
-                            <cont><o class="toggle" name="toggle"></o></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>progress</alia>
-                            <cont><progress class="wide-20" max="100" value="50"></progress></cont>
-                        </item>
-                        <item><alia>range</alia>
-                            <cont><input class="wide-20" type="range" min="0" max="100" step="0" value="50" name="range"></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>file</alia>
-                            <cont><input class="wide-30" type="file" name="file"></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>color</alia>
-                            <cont><input type="color" name="color"></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>date</alia>
-                            <cont><input class="wide-20" type="date" name="date"></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>datetime</alia>
-                            <cont><input class="wide-20" type="datetime-local" name="datetime"></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>month</alia>
-                            <cont><input class="wide-20" type="month" name="month"></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>week</alia>
-                            <cont><input class="wide-20" type="week" name="week"></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>time</alia>
-                            <cont><input class="wide-20" type="time" name="time"></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>select</alia>
-                            <cont><div class="select wide-20"><select name="select"><option selected disabled>select</option><option>select</option></select></div></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>choice</alia>
-                            <cont>
-                                <choice class="wide-20" name="choice">
-                                    <a>choice</a>
-                                    <choice-list>
-                                        <a>choice</a>
-                                        <a>choice</a>
-                                    </choice-list>
-                                </choice>
-                            </cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>robot</alia>
-                            <cont>
-                                <input class="wide-10" type="text" name="robot">
-                                <a class="code" uigg="color"><img uigg="color"></a>
-                            </cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>code</alia>
-                            <cont>
-                                <input class="wide-10" type="text" name="code">
-                                <a class="btn code">get code</a>
-                            </cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia>message</alia>
-                            <cont><textarea class="wide" name="message"></textarea></cont>
-                        </item>
-                        <item><alia>editor</alia>
-                            <cont><div class="editor-simple" name="editor"></div></cont>
-                        </item>
-                        <item><alia>images</alia>
-                            <cont><images multiple name="images"></images></cont>
-                            <hint>Lorem ipsum dolor sit amet</hint>
-                        </item>
-                        <item><alia></alia>
-                            <cont>
-                                <o class="checkbox" name="agreement"></o><span>I've read and agreed</span><a>"User agreement"</a>
-                            </cont>
-                        </item>
-                        <item><alia></alia>
-                            <cont>
-                                <a class="btn" id="get">get</a>
-                                <a class="btn" id="set">set</a>
-                                <a class="btn" reset>reset</a>
-                                <a class="btn btn-submit" submit>submit</a>
-                            </cont>
-                        </item>
-                    </form>
-                </div>
-            </div>
-            <div class="content">
-                <div class="title">
-                    <h5>editor</h5><cite>Description</cite><u></u>
-                    <a href="" class="btn">submit</a>
-                </div>
-                <div class="item">
-                    <section class="editor"></section>
-                </div>
-            </div>
-            <div class="title"><h4>tab</h4></div>
-            <div class="content">
-                <tab>
-                    <tab-list>
-                        <li class="active"><a>one</a></li>
-                        <li><a>two</a></li>
-                        <li><a>three</a></li>
-                    </tab-list>
-                    <tab-cont>
-                        <tab-group class="active">
-                            <div class="item">
-                                <empty><div><i class="ico ico-emot-smile"></i><h3>congratulations, successful!</h3></div></empty>
-                            </div>
-                        </tab-group>
-                        <tab-group>
-                            <div class="item">
-                                <empty><i class="ico ico-emot-smile"></i><h3>congratulations, successful!</h3></empty>
-                            </div>
-                        </tab-group>
-                        <tab-group>
-                            <div class="item">
-                                <empty></empty>
-                            </div>
-                        </tab-group>
-                    </tab-cont>
-                </tab>
-            </div>
-            <div class="title"><h4>list</h4></div>
-            <div class="content">
-                <div class="title">
-                    <h5>title</h5><cite>Description</cite><u></u>
-                    <a href="" class="btn">submit</a>
-                </div>
-                <div class="item">
-                    <div class="list">
-                        <li class="center">
-                            <em uigg="img"></em>
-                            <div class="list-cont">
-                                <h6><a href=""><h5 uigg="title"></h5></a></h6>
-                                <p uigg="txt"></p>
-                                <div class="list-info">
-                                    <span><i class="ico ico-time"></i>2020-02-14</span>
-                                    <span><i class="ico ico-visibility"></i>242</span>
-                                </div>
-                            </div>
-                            <div class="list-control">
-                                <a href="" class="btn btn-med btn-empty">edit</a>
-                                <a href=""><i class="ico ico-visibility"></i></a>
-                                <a href=""><i class="ico ico-delete co-red"></i></a>
-                            </div>
-                        </li>
-                        <li class="center">
-                            <div class="list-cont">
-                                <h6><a href=""><h5 uigg="title"></h5></a></h6>
-                                <p uigg="txt"></p>
-                                <div class="list-info">
-                                    <span><i class="ico ico-time"></i>2020-02-14</span>
-                                    <span><i class="ico ico-visibility"></i>242</span>
-                                </div>
-                            </div>
-                            <div class="list-control">
-                                <a href="" class="btn btn-med btn-empty">edit</a>
-                                <a href=""><i class="ico ico-visibility"></i></a>
-                                <a href=""><i class="ico ico-delete co-red"></i></a>
-                            </div>
-                        </li>
-                    </div>
-                    <page total="100" page="1" limit="10" param="page"></page>
-                </div>
-            </div>
-            <div class="title"><h4>step</h4></div>
-            <div class="content">
-                <div class="title">
-                    <h5>title</h5><cite>Description</cite><u></u>
-                    <a href="" class="btn">submit</a>
-                </div>
-                <div class="item">
-                    <step>
-                        <li class="active">step 1</li>
-                        <li>step 2</li>
-                        <li>step 3</li>
-                    </step>
-                </div>
-            </div>
-            <div class="title"><h4>fold</h4></div>
-            <div class="content">
-                <div class="title">
-                    <h5>title</h5><cite>Description</cite><u></u>
-                    <a href="" class="btn">submit</a>
-                </div>
-                <div class="item">
-                    <fold>
-                        <fold-group>
-                            <a><fold-title><h5 uigg="title"></h5><u></u></fold-title></a>
-                            <fold-cont><p uigg="txt"></p></fold-cont>
-                        </fold-group>
-                        <fold-group>
-                            <a><fold-title><h5 uigg="title"></h5><u></u></fold-title></a>
-                            <fold-cont><p uigg="txt"></p></fold-cont>
-                        </fold-group>
-                        <fold-group>
-                            <a><fold-title><h5 uigg="title"></h5><u></u></fold-title></a>
-                            <fold-cont><p uigg="txt"></p></fold-cont>
-                        </fold-group>
-                    </fold>
-                </div>
-            </div>
-        </section>
+        <section class="clause"></section>
     </section>
 </section>
-<pop pop="pop">
-    <pop-main>
-        <pop-title><h3>title</h3><a class="close"></a></pop-title>
-        <pop-cont>
-            <empty>
-                <div>
-                    <i class="ico ico-emot-smile"></i>
-                    <h3>congratulations, successful!</h3>
-                    <span uigg="title"></span>
-                </div>
-            </empty>
-        </pop-cont>
-        <pop-solve>
-            <a href="" class="btn">confirm</a>
-            <a href="" class="btn bg-orange">cancel</a>
-            <a href="" class="btn bg-red">delete</a>
-        </pop-solve>
-    </pop-main>
-</pop>
 </body>
 </html>

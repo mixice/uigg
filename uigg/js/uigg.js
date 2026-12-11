@@ -134,7 +134,7 @@ function notify(str, align, time){
     if(align === 'bottom') notifyEl.classList.add('bottom')
     else notifyEl.classList.remove('bottom')
     const li = _('li', `${cls} anime-bounce-in-right`)
-    li.innerHTML = `<x class="ico ico-close"></x>${str}`
+    li.innerHTML = `<notify-cont>${str}</notify-cont><x class="ico ico-close"></x>`
     notifyEl.appendChild(li)
     const notifyAudio = notifyEl.querySelector('audio')
     notifyAudio.currentTime = 0
@@ -917,26 +917,35 @@ function initCustomElements(root = document){
 // ============ Init Functions ============
 function initPage(root = document){scoped(root, 'page').forEach(el => pageRender(el))}
 let _langData = null
+let _langLoad = null
+let _langBound = false
+function writeLang(data, root = document){
+    scoped(root, '[lang]:not(html)').forEach(el => el.innerHTML = langRead(el.getAttribute('lang'), data))
+    scoped(root, '[lang-placeholder]').forEach(el => el.placeholder = langRead(el.getAttribute('lang-placeholder'), data))
+    scoped(root, '[lang-value]').forEach(el => el.setAttribute('value', langRead(el.getAttribute('lang-value'), data)))
+    scoped(root, '[lang-content]').forEach(el => el.setAttribute('content', langRead(el.getAttribute('lang-content'), data)))
+}
+function langLoad(root = document){
+    if(_langData) return writeLang(_langData, root), Promise.resolve()
+    if(_langLoad) return _langLoad
+    if(scoped(root, '[lang]').length === 0 && scoped(document, '[lang]').length === 0) return Promise.resolve()
+    const langType = getCookie('lang') === '' ? 'en' : getCookie('lang')
+    _langLoad = fetch(`../lang/${langType}.json`).then(async r => {
+        if(!r.ok){_langLoad = null; return}
+        _langData = await r.json()
+        writeLang(_langData, root)
+    }).catch(() => {_langLoad = null})
+    return _langLoad
+}
 function initLang(){
-    let langType = getCookie('lang') === '' ? 'en' : getCookie('lang')
-    function lang(){
-        if($$('[lang]').length === 0) return
-        fetch(`../lang/${langType}.json`).then(async r => {
-            if(!r.ok) return
-            _langData = await r.json()
-            const data = _langData
-            $$('[lang]:not(html)').forEach(el => el.innerHTML = langRead(el.getAttribute('lang'), data))
-            $$('[lang-placeholder]').forEach(el => el.placeholder = langRead(el.getAttribute('lang-placeholder'), data))
-            $$('[lang-value]').forEach(el => el.setAttribute('value', langRead(el.getAttribute('lang-value'), data)))
-            $$('[lang-content]').forEach(el => el.setAttribute('content', langRead(el.getAttribute('lang-content'), data)))
-        }).catch(() => {})
+    if(!_langBound){
+        _langBound = true
+        $$('[lang-set]').forEach(el => el.addEventListener('click', function(){
+            setCookie('lang', this.getAttribute('lang-set'), '72')
+            location.reload()
+        }))
     }
-    lang()
-    $$('[lang-set]').forEach(el => el.addEventListener('click', function(){
-        langType = this.getAttribute('lang-set')
-        setCookie('lang', langType, '72')
-        lang()
-    }))
+    return langLoad()
 }
 function initFullscreen(root = document){
     scoped(root, '.fullscreen').forEach(el => {
@@ -1616,8 +1625,7 @@ const Uigg = {
         }
         return mounted
     },
-    tip, alert: alertFn, confirm: confirmFn, prompt: promptFn, notify, notifyRemove, countdown(date){countdownFn(date)}, disable, mobile, touch, alone, state, setCookie, getCookie, isMobileView, $, $$, _, ready, initCopy, form: formController, images: initImages, Images,
-    lang: (key) => _langData ? (langRead(key, _langData) || key) : key,
+    tip, alert: alertFn, confirm: confirmFn, prompt: promptFn, notify, notifyRemove, countdown(date){countdownFn(date)}, disable, mobile, touch, alone, state, setCookie, getCookie, isMobileView, $, $$, _, ready, initCopy, form: formController, images: initImages, Images, lang: (key) => _langData ? (langRead(key, _langData) || key) : key, langReady: () => _langLoad || Promise.resolve(), langLoad: (root) => langLoad(root),
 }
 
 // ============ Include ============
@@ -1651,6 +1659,7 @@ const Uigg = {
             el.innerHTML = html
             activateScripts(el)
             if (window.Uigg?.mount) window.Uigg.mount(el)
+            window.Uigg?.langLoad?.(el)
             el.querySelectorAll('include').forEach(loadInclude)
             })
         .catch(e => console.error('include error:', url, e))
@@ -1666,17 +1675,21 @@ const Uigg = {
     queueMicrotask(() => queueMicrotask(() => { if (pending.size === 0) window.includesResolve() }))
 })()
 
+// Start lang fetch as early as possible: text must land before other modules
+// (typing / marquee effects read textContent at init) build on top of the DOM
+initLang()
+
 // Auto-init on DOM ready
 ready(() => Uigg.init())
 
 // Attach to window for <script> tag usage
 if(typeof window !== 'undefined'){
     window.Uigg = Uigg
-    for(const [k,v] of [['mount', root => Uigg.mount(root)],['state',state],['tip',tip],['notify',notify],['touch',touch],['alone',alone],['lang',Uigg.lang],['form',formController],['images',initImages],['Images',Images],['disable',disable],['mobile',mobile],['setCookie',setCookie],['getCookie',getCookie],['countdown',countdownFn],['ready',ready],['initLang',initLang],['initStack',initStack]]) window[k] = v
+    for(const [k,v] of [['mount', root => Uigg.mount(root)],['state',state],['tip',tip],['notify',notify],['touch',touch],['alone',alone],['lang',Uigg.lang],['langReady',Uigg.langReady],['langLoad',Uigg.langLoad],['form',formController],['images',initImages],['Images',Images],['disable',disable],['mobile',mobile],['setCookie',setCookie],['getCookie',getCookie],['countdown',countdownFn],['ready',ready],['initLang',initLang],['initStack',initStack]]) window[k] = v
     // External scripts should use Uigg.$(), Uigg.$$() and Uigg._() instead.
 }
 
 // ES module exports (works with import when type="module")
 export {Uigg, Load, Music, Name, Nav, Tab, Pop, Menu, Scaler, Choice, Progress, Drop, Rate, Hop, Fold, Crumb, Notice, Swiper}
-export {Images, state, initCustomElements, initPage, initLang, initFullscreen, initAudio, initSmooth, initReturn, initTop, initPopLinks, initToggle, initAutoTextarea, initImages, initRandom, initClue, initStack, initCopy, initNotifyClose, initRange, initDrag, initForm}
+export {Images, state, initCustomElements, initPage, initLang, langLoad, initFullscreen, initAudio, initSmooth, initReturn, initTop, initPopLinks, initToggle, initAutoTextarea, initImages, initRandom, initClue, initStack, initCopy, initNotifyClose, initRange, initDrag, initForm}
 export default Uigg

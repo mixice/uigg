@@ -11,7 +11,7 @@ body {background: var(--flash);}
 	--light:color-mix(in srgb, var(--color) 10%, white);
 	--bright: color-mix(in srgb, var(--color) 40%, white);
 	--deep:color-mix(in srgb, var(--color) 70%, black);
-	--shadow: 0 5px 5px color-mix(in srgb, var(--sapphire) 5%, transparent);
+	--shadow: 0 5px 5px color-mix(in srgb, var(--color) 5%, transparent);
 }
 
 /* btn */
@@ -53,7 +53,7 @@ body {background: var(--flash);}
 
 /* head */
 .logo {height: 80px;line-height: 50px;padding: 15px;animation-delay: .5s;text-transform: uppercase;
-	i {width: 50px;height: 50px;display: block;background-image: url(../../images/ico.svg);margin-right: 10px;}
+	i {width: 50px;height: 50px;display: flex;margin-right: 10px;}
 	em {font-weight: normal;}
 }
 .head-cont {animation-delay: .3s;padding: 20px;
@@ -62,7 +62,7 @@ body {background: var(--flash);}
 .head-info {margin: 0 0 0 20px;
 	span {line-height: 40px;text-transform: capitalize;}
 	em {padding: 0 10px;color: var(--color);}
-	a {width: 30px;height: 40px;line-height: 40px;display: block;
+	a {width: 30px;height: 40px;line-height: 40px;display: block;font-size: 24px;
 		&:hover {transform: rotate(360deg);}
 	}
 }
@@ -130,7 +130,9 @@ drop {width: 160px;background: var(--flash);height: 40px;line-height: 40px;borde
 	}
 	.sider-search {position: relative;margin: 10px;overflow: hidden;
 		input {height: 40px;padding: 0 40px 0 20px;border-radius: 100px;background: var(--deep);color: white;border: 0;}
-		button {width: 40px;height: 40px;position: absolute;top: 0;right: 0;}
+		button {width: 40px;height: 40px;position: absolute;top: 0;right: 0;transition-duration: .3s;
+			&:hover {color: white;}
+		}
 	}
 }
 .sider-toggle {width: 40px;height: 40px;margin-right: 20px;padding: 0;}
@@ -164,7 +166,7 @@ drop {width: 160px;background: var(--flash);height: 40px;line-height: 40px;borde
 }
 
 @media(max-width:640px){
-	.title {height: .9rem;
+	.title {height: .8rem;
 		.ico {padding: 0 .1rem;}
 		cite {padding: 0 .2rem;}
 		.return {margin-right: .2rem;}
@@ -383,3 +385,17 @@ reminder {background-color: var(--flash);border-color: var(--light);border-radiu
 }
 
 
+/* clause router */
+.clause {transition: opacity .2s;
+	&.loading {opacity: .35;pointer-events: none;}
+}
+.sider {
+	a.active {background: var(--flash);color: var(--333);
+		i {color: var(--333);}
+		&:hover {background: var(--flash);}
+	}
+	fold-cont a.active {background: var(--deep);color: white;
+		i {color: white;}
+		&:hover {background: var(--deep);}
+	}
+}
