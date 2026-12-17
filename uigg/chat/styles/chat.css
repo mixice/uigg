@@ -75,7 +75,7 @@ chat-control {height: 150px;position: relative;overflow: hidden;
     .ico-arrow-enter {margin: 10px;background-color: var(--color);color: white;border-radius: 100%;position: absolute;right: 0;bottom: 0;}
 }
 
-@media(max-width:640px){
+@media (width <= 640px){
     chat {display: block;
         chat .ico {width: .7rem;height: .7rem;line-height: .7rem;}
         chat s {width: .6rem;height: .6rem;}
