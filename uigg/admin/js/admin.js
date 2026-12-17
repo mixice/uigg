@@ -100,8 +100,6 @@ ready(() => {
         links.forEach(a => a.classList.toggle('active', a === hit))
         if (!hit) return
         hit.closest('fold-group')?.classList.add('active')
-        const cont = hit.closest('fold-cont')
-        if (cont) cont.style.display = 'block'
     }
 
     // one place for "no rows": drop the stale state, then mount beside the host, never inside it

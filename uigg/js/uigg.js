@@ -1,5 +1,5 @@
 /*
- * uigg 3.1 (build 20260629)
+ * uigg 3.2.0 (build 20261217)
  * Project: https://ui.gg
  * Author: https://www.mixice.com
  * Github: https://github.com/mixice/uigg
@@ -9,76 +9,104 @@
 console.log('%c BRACKET BY UIGG ','background-image: linear-gradient(90deg,slateblue,deeppink);color:white','http://ui.gg')
 const $ = (sel, ctx = document) => ctx.querySelector(sel)
 const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)]
-const _ = (tag, props, ...children) => {
+const applyProps = (el, props) => {
+    for(const [k, v] of Object.entries(props)){
+        if(v == null) continue
+        if(k === 'style' && typeof v === 'object'){ Object.assign(el.style, v); continue }
+        if(k in el) el[k] = v
+        else if(v !== false) el.setAttribute(k, v === true ? '' : v)
+    }
+}
+const _tpl = document.createElement('template')
+const _ = (tag, ...args) => {
     const el = document.createElement(tag)
-    if(typeof props === 'string') tag === 'style' || tag === 'script' ? el.textContent = props : el.className = props
-    else if(props) Object.assign(el, props)
-    children.flat().forEach(c => c != null && el.append(c))
+    for(const a of args.flat()){
+        if(a == null || typeof a === 'boolean') continue
+        if(a instanceof Node) el.append(a)
+        else if(typeof a === 'object') applyProps(el, a)
+        else if(typeof a === 'string'){ _tpl.innerHTML = a; el.append(_tpl.content) }
+        else el.append(String(a))
+    }
     return el
 }
+const escapeHTML = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const language = navigator.language || navigator.userLanguage
+const isZH = /^zh(?:-|$)/i.test(language)
+
+// Anchor positioning helper
+let _anchorUid = 0
+const linkAnchor = (anchor, layer) => {
+    const name = `--uigg-${++_anchorUid}`
+    anchor.style.setProperty('anchor-name', name)
+    layer.style.setProperty('position-anchor', name)
+}
 
 // Cookie helpers
-const setCookie = (name, value, hours = 0) => {
-    let cookie = `${name}=${encodeURIComponent(value)}`
-    if(hours > 0){
-        const date = new Date()
-        date.setTime(date.getTime() + hours * 3600 * 1000)
-        cookie += `;expires=${date.toUTCString()}`
-    }
+const setCookie = (name, value, hours = 0, path = '/') => {
+    let cookie = `${name}=${encodeURIComponent(value)};path=${path};SameSite=Lax`
+    const h = Number(hours)
+    if(h) cookie += `;expires=${new Date(Date.now() + h * 36e5).toUTCString()}`
+    if(location.protocol === 'https:') cookie += ';Secure'
     document.cookie = cookie
 }
 const getCookie = name => {
-    return document.cookie.split('; ').reduce((r, v) => {
-        const parts = v.split('=')
-        return parts[0] === name ? decodeURIComponent(parts[1]) : r
-    }, '')
+    for(const c of document.cookie.split(/;\s*/)){
+        const i = c.indexOf('=')
+        if(i < 0 || c.slice(0, i) !== name) continue
+        const v = c.slice(i + 1)
+        try{ return decodeURIComponent(v) }catch{ return v }
+    }
+    return ''
 }
-// Rem responsive
-(function(doc, win){
-    const docEl = doc.documentElement
-    const calcFontSize = () => {
-        const viewWidth = Math.max(320, Math.min(640, docEl.clientWidth))
-        docEl.style.fontSize = `${100 * (viewWidth / 640)}px`
-    }
-    calcFontSize()
-    win.ResizeObserver ? new ResizeObserver(calcFontSize).observe(docEl) : win.addEventListener('resize', calcFontSize)
-})(document, window)
 
-// Mobile CSS extraction — force mobile styles on desktop
+// Storage helpers
+const storage = (prefix = '') => ({
+    set(k, v, ttl = 0){
+        try{ localStorage.setItem(prefix + k, JSON.stringify({v, e: ttl ? Date.now() + ttl * 1000 : 0})) }catch{}
+    },
+    get(k, fallback = null){
+        try{
+            const {v, e} = JSON.parse(localStorage.getItem(prefix + k))
+            if(e && e < Date.now()){ localStorage.removeItem(prefix + k); return fallback }
+            return v
+        }catch{ return fallback }
+    },
+    remove: k => localStorage.removeItem(prefix + k),
+    clear(){ Object.keys(localStorage).filter(k => k.startsWith(prefix)).forEach(k => localStorage.removeItem(k)) },
+})
+
+// Mobile CSS extraction
 function mobile(force){
-    if(force){
-        const style = _('style')
-        style.id = 'mobile'
+    $$('style[data-mobile]').forEach(el => el.remove())
+    if(!force) return
+    $$('style, link[rel="stylesheet"]').forEach(el => {
         let css = ''
-        $$('style, link[rel="stylesheet"]').forEach(el => {
-            try {
-                if(!el.sheet) return
-                [...(el.sheet.cssRules || [])].forEach(r => {if(r instanceof CSSMediaRule && r.conditionText?.includes('max-width: 640px')){css += [...(r.cssRules || [])].map(c => c.cssText).join('')}})
-            }catch{}
-        })
-        style.textContent = css
-        document.head.appendChild(style)
-    } else {
-        const el = document.getElementById('mobile')
-        el?.remove()
-    }
+        try {
+            if(!el.sheet) return
+            for(const r of el.sheet.cssRules || []){
+                if(r instanceof CSSMediaRule && /max-width\s*:\s*640px/.test(r.conditionText))
+                    css += [...(r.cssRules || [])].map(c => c.cssText).join('')
+            }
+        } catch(e){
+            console.warn('[uigg] mobile(): stylesheet not readable', el.href || '<style>')
+            return
+        }
+        if(!css) return
+        const s = _('style')
+        s.setAttribute('data-mobile', '')
+        s.textContent = css
+        el.after(s)
+    })
 }
 
 // Utility
 const randCol = () => Math.floor(Math.random() * 256)
 const randIdx = () => Math.floor(Math.random() * 100)
-const generateRandomWord = (length = Math.floor(Math.random() * 8) + 3) => Array.from({length}, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]).join('')
-const generateRandomSentence = (wordCount = 10) => Array.from({length: wordCount}, () => generateRandomWord()).join(' ')
-const randomSentences = Array.from({length: 10}, generateRandomSentence)
+const randomWord = (len = Math.floor(Math.random() * 8) + 3) => Array.from({length: len}, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]).join('')
+const randomSentence = (n = 10) => Array.from({length: n}, () => randomWord()).join(' ')
 
 // Lang read
-function langRead(targetObj, data){
-    let langVal = targetObj.split('-')
-    let result = data
-    for(let i = 0; i < langVal.length; i++){result = result?.[langVal[i]]}
-    return result ?? ''
-}
+const langRead = (key, data) => key.split('-').reduce((o, k) => o?.[k], data) ?? ''
 
 // isMobileView
 function isMobileView(){return document.documentElement.clientWidth <= 640 || document.documentElement.classList.contains('force-mobile')}
@@ -94,46 +122,49 @@ function scoped(root, selector){
 }
 
 // Locale constants
-const [langConfirm, langCancel] = language === 'zh-CN' ? ['确认', '取消'] : ['confirm', 'cancel']
-const [copyRight, copyErr] = language === 'zh-CN' ? ['复制成功', '复制失败'] : ['Copy successful', 'Copy failed']
+const [langConfirm, langCancel] = isZH ? ['确认', '取消'] : ['confirm', 'cancel']
+const [copyRight, copyErr] = isZH ? ['复制成功', '复制失败'] : ['Copy successful', 'Copy failed']
 
 // Alert DOM helper
 function createAlertDOM(message, extra = ''){
-    const alert = _('alert', 'anime-fade-in')
-    alert.innerHTML = `<alert-main class="anime-fade-in-down"><alert-cont>${message}</alert-cont>${extra}<alert-solve></alert-solve></alert-main>`
-    return alert
+    const dlg = _('dialog', {class:'anime-fade-in-down'})
+    dlg.innerHTML = `<dialog-cont>${message}</dialog-cont>${extra}<dialog-solve></dialog-solve>`
+    return dlg
 }
-function btnHTML(label, id = ''){return `<a class="btn"${id ? ` id="${id}"` : ''}>${label}</a>`}
+function btnHTML(label, id = ''){return `<button type="button" class="btn"${id ? ` id="${escapeHTML(id)}"` : ''}>${escapeHTML(label)}</button>`}
 
 // Tip
 function tip(str, type, time){
     if(!isNaN(type)){time = +type; type = undefined}
     time ??= 3000
-    const cls = 't' + Math.round(Math.random() * 999999)
-    const tipEl = _('tip', `${cls} center anime-zoom-in${type ? ' ' + type : ''}`)
+    const tipEl = _('tip', {class:`center anime-zoom-in${type ? ' ' + type : ''}`})
     tipEl.innerHTML = str
     document.body.appendChild(tipEl)
-    const t = $(`.${cls}`)
-    if(t){t.style.margin = `-${Math.round(t.offsetHeight/2)}px 0 0 -${Math.round(t.offsetWidth/2)}px`}
+    tipEl.style.margin = `-${Math.round(tipEl.offsetHeight/2)}px 0 0 -${Math.round(tipEl.offsetWidth/2)}px`
     if(time > 0) setTimeout(() => tipEl.remove(), time)
 }
 
 // Notify
 function notifyRemove(notifyThis){
+    if(!notifyThis.isConnected || notifyThis.classList.contains('anime-bounce-out-right')) return
     notifyThis.classList.add('anime-bounce-out-right')
-    setTimeout(() => notifyThis.remove(),500)
+    notifyThis.addEventListener('animationend', () => notifyThis.remove(), {once: true})
 }
 function notify(str, align, time){
     let notifyEl = $('notify')
     if(!notifyEl){
         notifyEl = _('notify')
-        notifyEl.innerHTML = '<audio src="//ui.gg/lib/media/notify.mp3"></audio>'
+        const audio = _('audio')
+        audio.addEventListener('error', () => {
+            audio.src = '//ui.gg/lib/media/notify.mp3'
+        }, {once: true})
+        audio.src = new URL('./media/notify.mp3', import.meta.url).href
+        notifyEl.appendChild(audio)
         document.body.appendChild(notifyEl)
     }
-    const cls = 'n' + Math.round(Math.random() * 999999)
     if(align === 'bottom') notifyEl.classList.add('bottom')
     else notifyEl.classList.remove('bottom')
-    const li = _('li', `${cls} anime-bounce-in-right`)
+    const li = _('li', {class:'anime-bounce-in-right'})
     li.innerHTML = `<notify-cont>${str}</notify-cont><x class="ico ico-close"></x>`
     notifyEl.appendChild(li)
     const notifyAudio = notifyEl.querySelector('audio')
@@ -153,40 +184,23 @@ function copySelectedText(){
     }
 }
 
-// Countdown
-let _countDate = ''
-function countdownFn(date){
-    if(date !== undefined) _countDate = date
-    const leftTime = new Date(_countDate).getTime() - Date.now()
-    if(leftTime < 0) return
-    const d = Math.floor(leftTime/1000/60/60/24)
-    const h = Math.floor(leftTime/1000/60/60%24)
-    const m = Math.floor(leftTime/1000/60%60)
-    const s = Math.floor(leftTime/1000%60)
-    const digit = (num,n) => num.toString().padStart(n, '0')
-    $$('countdown d').forEach(el => el.textContent = d)
-    $$('countdown h').forEach(el => el.textContent = digit(h,2))
-    $$('countdown m').forEach(el => el.textContent = digit(m,2))
-    $$('countdown s').forEach(el => el.textContent = digit(s,2))
-    setTimeout(countdownFn, 1000)
-}
-
-// Lang helper for JS values — reads from cached lang data, falls back to fallback (defaults to key)
+// Lang helper
 const _t = (key, fallback) => _langData ? (langRead(key, _langData) || fallback) : fallback
 
 // Alert / Confirm / Prompt
 function alertBox(message, extra = '', buttons = [], onKey){
-    const alertEl = createAlertDOM(message, extra)
-    alertEl.querySelector('alert-solve').innerHTML = buttons.map(b => btnHTML(b.text, b.id)).join('')
-    const done = result => {alertEl.remove(); document.removeEventListener('keydown', keyHandler); return result}
-    function keyHandler({key}){onKey?.(key, done, alertEl)}
-    document.body.appendChild(alertEl)
-    buttons.forEach(b => alertEl.querySelector(b.id ? `#${b.id}` : 'a')?.addEventListener('click', () => b.fn(done, alertEl)))
-    document.addEventListener('keydown', keyHandler)
-    return alertEl
+    const dlg = createAlertDOM(message, extra)
+    dlg.querySelector('dialog-solve').innerHTML = buttons.map(b => btnHTML(b.text, b.id)).join('')
+    const done = result => {dlg.close(); dlg.remove(); return result}
+    document.body.appendChild(dlg)
+    dlg.showModal()
+    buttons.forEach(b => dlg.querySelector(b.id ? `#${b.id}` : 'button')?.addEventListener('click', () => b.fn(done, dlg)))
+    dlg.addEventListener('cancel', e => {e.preventDefault(); onKey?.('Escape', done, dlg)})
+    dlg.addEventListener('keydown', e => {if(e.key === 'Enter'){e.preventDefault(); onKey?.('Enter', done, dlg)}})
+    return dlg
 }
 function alertFn(message){
-    alertBox(message, '', [{text: _t('uigg-confirm', langConfirm), fn: done => done()}], (key, done) => {if(['Enter', 'Escape', ' '].includes(key)) done()})
+    alertBox(message, '', [{text: _t('uigg-confirm', langConfirm), fn: done => done()}], (key, done) => {if(['Enter', 'Escape'].includes(key)) done()})
 }
 function confirmFn(message){
     return new Promise((resolve) => {
@@ -205,40 +219,36 @@ function promptFn(message, defaultValue = ''){
             {id: 'alert-cancel', text: _t('uigg-cancel', langCancel), fn: (done, el) => finish(done, el, null)},
             {id: 'alert-confirm', text: _t('uigg-confirm', langConfirm), fn: (done, el) => finish(done, el, inputVal(el))}
         ], (key, done, el) => {if(key === 'Enter') finish(done, el, inputVal(el)); if(key === 'Escape') finish(done, el, null)})
-        alertEl.querySelector('#alert-input').value = defaultValue
+        const input = alertEl.querySelector('#alert-input')
+        input.value = defaultValue
+        input.focus()
+        input.select()
     })
 }
 
-// Disable
-function disable(){
-    document.addEventListener('contextmenu', e => e.preventDefault())
-    document.addEventListener('selectstart', e => e.preventDefault())
-    document.addEventListener('dragstart', e => e.preventDefault(), true)
-    document.addEventListener('copy', e => e.preventDefault(), true)
-    document.addEventListener('cut', e => e.preventDefault(), true)
-    window.onhelp = () => false
-    window.addEventListener('keydown', e => {if((e.ctrlKey && ['u','s','i','j'].includes(e.key.toLowerCase())) || e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['i','j'].includes(e.key.toLowerCase()))) {e.preventDefault()}})
-    const style = _('style')
-    style.textContent = `*{user-select:none!important;-webkit-user-select:none!important;cursor:default!important;}`
-    document.head.appendChild(style)
-}
-
 // ============ Custom Elements ============
+
 // Load
 function isStateLoad(el){
     return el.parentElement && el.parentElement !== document.body
 }
 class Load extends HTMLElement {
     connectedCallback(){
-        if(isStateLoad(this)) return
+        if(isStateLoad(this) || this._timer) return
         this.hide()
-        setTimeout(() => this.hide(), 6000)
+        this._timer = setTimeout(() => {this._timer = null; this.hide()}, 6000)
     }
     hide(){this.style.display = 'none'}
 }
 // Music
 class Music extends HTMLElement {
     connectedCallback(){
+        this.render()
+        this.bind()
+    }
+    render(){
+        if(this._rendered) return
+        this._rendered = true
         this.classList.add('ico')
         const audio = this.querySelector('audio')
         if(!audio) return
@@ -246,7 +256,13 @@ class Music extends HTMLElement {
         audio.autoplay = true
         audio.loop = true
         if(this.hasAttribute('pause')) audio.pause()
+        this._audio = audio
+    }
+    bind(){
+        if(this._bound || !this._audio) return
+        this._bound = true
         this.addEventListener('click', () => {
+            const audio = this._audio
             if(audio.paused){
                 this.removeAttribute('pause')
                 audio.play().catch(() => {})
@@ -259,11 +275,14 @@ class Music extends HTMLElement {
 }
 // Name
 class Name extends HTMLElement {
-    connectedCallback(){
+    connectedCallback(){this.render()}
+    render(){
+        if(this._rendered) return
+        this._rendered = true
         this.classList.add('anime-fade-in-down')
         const searchInput = this.querySelector('name-search input')
         if(searchInput){
-        const icon = _('i', 'ico ico-search')
+            const icon = _('i', {class:'ico ico-search'})
             searchInput.parentElement?.insertBefore(icon, searchInput)
         }
         this.querySelectorAll('h2, name-logo').forEach(el => {
@@ -276,8 +295,19 @@ class Name extends HTMLElement {
 // Nav
 class Nav extends HTMLElement {
     connectedCallback(){
+        if(!this._rendered){
+            this.render()
+        } else if(this._space && this._space.parentElement !== this.parentElement){
+            this._space.remove()
+            this.parentElement?.insertBefore(this._space, this)
+        }
+    }
+    render(){
+        if(this._rendered) return
+        this._rendered = true
         this.classList.add('anime-fade-in-up')
         const space = _('space')
+        this._space = space
         this.parentElement?.insertBefore(space, this)
         if(this.hasAttribute('uigg')){
             const fillColor = this.getAttribute('uigg') || '#fff'
@@ -295,59 +325,92 @@ class Nav extends HTMLElement {
 // Tab
 class Tab extends HTMLElement {
     connectedCallback(){
+        this.render()
+        this.bind()
+    }
+    render(){
+        if(this._rendered) return
+        this._rendered = true
         this.querySelectorAll('tab-group').forEach(g => g.classList.add('anime-fade-in'))
-        const lis = this.querySelectorAll(':scope > tab-list > li')
-        lis.forEach(li => li.addEventListener('click', function(){
+    }
+    bind(){
+        if(this._bound) return
+        this._bound = true
+        this.addEventListener('click', e => {
+            const li = e.target.closest?.('li')
+            if(!li || li.parentElement?.parentElement !== this) return
             const idx = [...li.parentElement.children].indexOf(li)
             li.classList.add('active')
-            lis.forEach(l => l !== li && l.classList.remove('active'))
-            const conts = this.closest('tab')?.querySelectorAll(':scope > tab-cont > *') || []
-            conts.forEach((c,i) => c.classList.toggle('active', i === idx))
-        }))
+            li.parentElement.querySelectorAll(':scope > li').forEach(l => l !== li && l.classList.remove('active'))
+            this.querySelectorAll(':scope > tab-cont > *').forEach((c, i) => c.classList.toggle('active', i === idx))
+        })
     }
 }
 
 // Pop
 class Pop extends HTMLElement {
     connectedCallback(){
+        this.render()
+        this.bind()
+    }
+    render(){
+        if(this._rendered) return
+        this._rendered = true
+        this.setAttribute('popover', '')
         this.classList.add('anime-fade-in')
-        const x = _('x')
-        this.appendChild(x)
-        const sider = this.querySelector('pop-sider')
-        if(sider){sider.classList.add(this.hasAttribute('right') ? 'anime-fade-in-right' : 'anime-fade-in-left')}
-        const choice = this.querySelector('pop-choice')
-        if(choice){choice.classList.add(this.hasAttribute('top') ? 'anime-fade-in-down' : 'anime-fade-in-up')}
-        this.addEventListener('click', (e) => {
-            const t = e.target
-            if(t.closest?.('.close, x')){this.style.display = 'none'}
-        })
         const main = this.querySelector('pop-main')
         if(main){
-            main.classList.add('anime-zoom-in')
-            const wrapper = _('div', 'full center')
-            main.parentElement?.replaceChild(wrapper, main)
-            wrapper.appendChild(main)
+            const dir = {left:'left', right:'right', top:'down', bottom:'up'}[['left', 'right', 'top', 'bottom'].find(a => this.hasAttribute(a))]
+            main.classList.add(dir ? `anime-fade-in-${dir}` : 'anime-zoom-in')
         }
         const closeBtn = this.querySelector('pop-title .close')
         if(closeBtn){
             closeBtn.classList.add('ico')
-            const u = _('u')
-            closeBtn.parentElement?.insertBefore(u, closeBtn)
+            closeBtn.parentElement?.insertBefore(_('u'), closeBtn)
         }
+    }
+    bind(){
+        if(this._bound) return
+        this._bound = true
+        this.addEventListener('click', e => {if(e.target === this || e.target.closest?.('.close')) this.hidePopover()})
     }
 }
 
 // Menu
 class Menu extends HTMLElement {
     connectedCallback(){
-        const xBtn = _('x', 'ico')
+        this.render()
+        this.bind()
+        if(!this._resizeHandler){
+            this._resizeHandler = () => {
+                const menuCont = this._menuCont
+                if(!menuCont) return
+                menuCont.style.display = isMobileView() ? 'none' : ''
+                this.querySelectorAll('menu-group').forEach(g => g.style.display = '')
+            }
+            window.addEventListener('resize', this._resizeHandler)
+        }
+    }
+    render(){
+        if(this._rendered) return
+        this._rendered = true
+        const xBtn = _('x', {class:'ico'})
+        this._xBtn = xBtn
         this.appendChild(xBtn)
         const menuCont = this.querySelector('menu-cont')
+        this._menuCont = menuCont
         if(isMobileView() && menuCont) menuCont.style.display = 'none'
         menuCont?.classList.add('anime-fade-in')
         this.querySelectorAll('menu-group').forEach(g => g.classList.add('anime-fade-in'))
-        xBtn.addEventListener('click', () => {if(menuCont) menuCont.style.display = menuCont.style.display === 'none' ? 'block' : 'none'})
-        menuCont?.addEventListener('click', (e) => {
+    }
+    bind(){
+        if(this._bound) return
+        this._bound = true
+        const menuCont = this._menuCont
+        this._xBtn.addEventListener('click', () => {
+            if(menuCont) menuCont.style.display = menuCont.style.display === 'none' ? 'block' : 'none'
+        })
+        menuCont?.addEventListener('click', e => {
             const a = e.target.closest('a')
             if(!a || !isMobileView()) return
             const li = a.parentElement
@@ -363,65 +426,71 @@ class Menu extends HTMLElement {
             }
             menuCont.style.display = 'none'
         })
-        window.addEventListener('resize', () => {
-            if(!menuCont) return
-            const mobile = isMobileView()
-            menuCont.style.display = mobile ? 'none' : ''
-            this.querySelectorAll('menu-group').forEach(g => g.style.display = '')
-        })
     }
 }
 
 // Scaler
 class Scaler extends HTMLElement {
     connectedCallback(){
+        if(this._rendered) return
+        this._rendered = true
         const input = this.querySelector('input')
         if(!input) return
-        const reduce = _('a', 'btn ico ico-reduce')
-        const add = _('a', 'btn ico ico-add')
+        this._input = input
+        if(input.type === 'text') input.type = 'number'
+        const reduce = _('a', {class:'btn ico ico-reduce'})
+        const add = _('a', {class:'btn ico ico-add'})
         input.parentElement?.insertBefore(reduce, input)
         input.parentElement?.insertBefore(add, input.nextSibling)
         input.addEventListener('input', () => {if(!Number(input.value)) input.value = ''})
-        this.addEventListener('click', (e) => {
-            if(e.target.tagName !== 'A') return
-            const step = Number(input.getAttribute('step') || 1)
-            const decimalPlaces = step.toString().includes('.') ? step.toString().split('.')[1].length : 0
-            const max = Number(input.getAttribute('max'))
-            const min = Number(input.getAttribute('min') || 0)
-            const currentValue = Number(input.value) || 0
-            const isAdd = e.target.classList.contains('ico-add')
-            const newValue = isAdd ? Math.min(currentValue + step, max) : Math.max(currentValue - step, min)
-            input.value = newValue.toFixed(decimalPlaces)
+        this.addEventListener('click', e => {
+            const add = e.target.closest?.('.ico-add')
+            if(!add && !e.target.closest?.('.ico-reduce')) return
+            try{ add ? input.stepUp() : input.stepDown() }
+            catch{ input.value = (Number(input.value) || 0) + (add ? 1 : -1) }
         })
     }
+    getData(){return this._input?.value ?? ''}
+    setData(v){if(this._input) this._input.value = v}
+    reset(){if(this._input) this._input.value = this._input.defaultValue}
 }
 
 // Choice
 class Choice extends HTMLElement {
     connectedCallback(){
-        const x = _('x')
-        this.appendChild(x)
-        const top = () => this.querySelector(':scope>a')
-        this.getData = () => top()?.textContent.trim() || ''
-        this.setData = v => {
-            const a = top()
-            if(!a) return
-            this.querySelectorAll('choice-list a').forEach(i => {
-                if(i.textContent.trim() === String(v)) a.innerHTML = i.innerHTML
-            })
+        if(!this._rendered){
+            this._rendered = true
+            const top = () => this.querySelector(':scope>a')
+            this.getData = () => top()?.textContent.trim() || ''
+            this.setData = v => {
+                const a = top()
+                if(!a) return
+                this.querySelectorAll('choice-list a').forEach(i => {
+                    if(i.textContent.trim() === String(v)) a.innerHTML = i.innerHTML
+                })
+            }
+            this.addEventListener('click', () => this.classList.toggle('active'))
+            this.querySelectorAll('choice-list a').forEach(a => a.addEventListener('click', function(){const t=top();if(t)t.innerHTML=this.innerHTML}))
+            this._outside = e => {if(!this.contains(e.target)) this.classList.remove('active')}
         }
-        this.addEventListener('click', () => this.classList.toggle('active'))
-        this.querySelectorAll('choice-list a').forEach(a => a.addEventListener('click', function(){const t=top();if(t)t.innerHTML=this.innerHTML}))
+        document.addEventListener('click', this._outside)
+    }
+    reset(){
+        const a = this.querySelector(':scope>a')
+        const first = this.querySelector('choice-list a')
+        if(a && first) a.innerHTML = first.innerHTML
     }
 }
 
 // Progress
 class Progress extends HTMLElement {
-    static observedAttributes = ['color', 'value', 'max']
     connectedCallback(){
         this._progress()
+        if(!this._progressObserve){
+            this._progressObserve = new MutationObserver(() => this._progress())
+        }
+        this._progressObserve.observe(this, {attributes: true, attributeFilter: ['color', 'value', 'max']})
     }
-    attributeChangedCallback(){this._progress()}
     getData(){return parseFloat(this.getAttribute('value')) || 0}
     setData(v){this.setAttribute('value', Math.max(0, Math.min(parseFloat(this.getAttribute('max')) || 100, parseFloat(v) || 0)));this._progress()}
     _progress(){
@@ -434,10 +503,6 @@ class Progress extends HTMLElement {
             const max = parseFloat(this.getAttribute('max')) || 100
             const val = parseFloat(this.getAttribute('value')) || 0
             this.style.setProperty('--progress-value', Math.max(0, Math.min(100, val / max * 100)) + '%')
-            if(!this._progressObserve){
-                this._progressObserve = new MutationObserver(() => this.connectedCallback())
-                this._progressObserve.observe(this, {attributes: true, attributeFilter: ['value', 'max', 'color']})
-            }
         }
     }
 }
@@ -445,30 +510,46 @@ class Progress extends HTMLElement {
 // Drop
 class Drop extends HTMLElement {
     connectedCallback(){
+        this.render()
+        this.bind()
+    }
+    render(){
+        if(this._rendered) return
+        this._rendered = true
         const dropList = this.querySelector('drop-list')
         if(!dropList) return
-        dropList.parentElement?.insertBefore(_('i','ico ico-alone-right'), dropList)
+        this._dropList = dropList
+        dropList.setAttribute('popover', '')
+        linkAnchor(this, dropList)
+        dropList.parentElement?.insertBefore(_('i', {class:'ico ico-alone-right'}), dropList)
         const dropCont = _('drop-cont')
         const firstLi = dropList.querySelector('li')
         if(firstLi) dropCont.innerHTML = firstLi.innerHTML
+        this._dropCont = dropCont
         this.appendChild(dropCont)
-        dropCont.addEventListener('click', () => this.classList.toggle('active'))
         dropList.classList.add('anime-fade-in')
-        const ul = dropList.querySelector('ul')
-        if(ul){
-            const x = _('x')
-            ul.parentElement?.insertBefore(x, ul)
-            x.addEventListener('click', () => this.classList.remove('active'))
-        }
         dropList.querySelectorAll('li').forEach(li => {
             const subDrop = li.querySelector('drop-list')
-            if(subDrop){
-                li.insertBefore(_('i','ico ico-alone-right'), subDrop)
-                return
-            }
-            li.addEventListener('click', function(){
-                dropCont.innerHTML = this.innerHTML
-                this.closest('drop')?.classList.remove('active')
+            if(subDrop) li.insertBefore(_('i', {class:'ico ico-alone-right'}), subDrop)
+        })
+    }
+    bind(){
+        if(this._bound) return
+        this._bound = true
+        const dropList = this._dropList, dropCont = this._dropCont
+        if(!dropList) return
+        dropCont.addEventListener('pointerdown', () => {this._dropOpen = dropList.matches(':popover-open')})
+        dropCont.addEventListener('click', () => {
+            if(this._dropOpen) dropList.hidePopover()
+            else dropList.showPopover()
+            this._dropOpen = false
+        })
+        dropList.addEventListener('toggle', () => this.classList.toggle('active', dropList.matches(':popover-open')))
+        dropList.querySelectorAll('li').forEach(li => {
+            if(li.querySelector('drop-list')) return
+            li.addEventListener('click', () => {
+                dropCont.innerHTML = li.innerHTML
+                dropList.hidePopover()
             })
         })
     }
@@ -476,7 +557,6 @@ class Drop extends HTMLElement {
 
 // Rate
 class Rate extends HTMLElement {
-    static observedAttributes = ['value']
     connectedCallback(){
         if(!this.children.length)this.innerHTML = '<i class="ico"></i>'.repeat(5)
         this.onclick = e => {
@@ -486,53 +566,52 @@ class Rate extends HTMLElement {
         }
         this._rate()
     }
-    attributeChangedCallback(){this._rate()}
     getData(){return parseInt(this.getAttribute('value')) || 0}
-    setData(v){this.setAttribute('value', Math.max(0, Math.min(this.children.length || 5, parseInt(v) || 0)))}
+    setData(v){
+        this.setAttribute('value', Math.max(0, Math.min(this.children.length || 5, parseInt(v) || 0)))
+        this._rate()
+    }
     _rate(){const v = this.getData();this.querySelectorAll('i').forEach((i,idx) => i.classList.toggle('active', idx < v))}
 }
 
 // Hop
 class Hop extends HTMLElement {
     connectedCallback(){
-        const hopA = this.querySelector(':scope > a')
+        this.render()
+        this.bind()
+    }
+    render(){
+        if(this._rendered) return
+        this._rendered = true
         const hopCont = this.querySelector('hop-cont')
-        if(!hopA || !hopCont) return
+        if(!this.querySelector(':scope > a') || !hopCont) return
+        this._hopCont = hopCont
+        hopCont.setAttribute('popover', '')
+        linkAnchor(this, hopCont)
         hopCont.classList.add('anime-fade-in')
-        hopCont.style.display = 'none'
-        const x = _('x')
-        x.style.display = 'none'
-        hopCont.parentElement?.insertBefore(x, hopCont)
-        const hopHeight = hopA.offsetHeight
-        const toggle = () => {
-            hopCont.style.display = hopCont.style.display !== 'none' ? 'none' : 'block'
-            x.style.display = hopCont.style.display
-        }
-        hopA.addEventListener('click', toggle)
-        hopCont.addEventListener('click', () => {
-            hopCont.style.display = 'none'
-            x.style.display = 'none'
+    }
+    bind(){
+        if(this._bound) return
+        this._bound = true
+        const hopA = this.querySelector(':scope > a')
+        const hopCont = this._hopCont
+        if(!hopA || !hopCont) return
+        hopA.addEventListener('pointerdown', () => {this._hopOpen = hopCont.matches(':popover-open')})
+        hopA.addEventListener('click', e => {
+            const isOpen = e.detail === 0 ? hopCont.matches(':popover-open') : this._hopOpen
+            if(isOpen) hopCont.hidePopover()
+            else hopCont.showPopover()
+            this._hopOpen = false
         })
-        this.addEventListener('click', (e) => {
-            if(e.target === x){
-                hopCont.style.display = 'none'
-                x.style.display = 'none'
-            }
-        })
-        if(this.hasAttribute('center') && this.hasAttribute('bottom')){
-            hopCont.style.bottom = hopHeight + 'px'
-            hopCont.style.top = 'auto'
-        }else if(this.hasAttribute('center')){hopCont.style.top = hopHeight + 'px'
-        }else if(this.hasAttribute('bottom')){hopCont.style.bottom = hopHeight + 'px'}
+        hopCont.addEventListener('click', () => hopCont.hidePopover())
     }
 }
 
 // Fold
 class Fold extends HTMLElement {
-    static observedAttributes = ['show']
     connectedCallback(){
         const foldTitles = this.querySelectorAll('fold-title')
-        foldTitles.forEach(u => u.querySelector('u')?.parentElement?.appendChild(_('s', 'ico ico-alone-bottom')))
+        foldTitles.forEach(u => u.querySelector('u')?.parentElement?.appendChild(_('s', {class:'ico ico-alone-bottom'})))
         this.querySelectorAll('fold-cont').forEach(c => c.classList.add('anime-fade-in'))
         if(this.getAttribute('show') === ''){
             this.querySelectorAll('fold-group').forEach(g => g.classList.add('active'))
@@ -552,18 +631,22 @@ class Fold extends HTMLElement {
 
 // Crumb
 class Crumb extends HTMLElement {
-    connectedCallback(){
-        const lis = this.querySelectorAll('li')
-        lis.forEach((li, idx) => {
-            const i = _('i', idx === 0 ? 'ico ico-home' : 'ico ico-alone-right')
-            li.prepend(i)
+    connectedCallback(){this.render()}
+    render(){
+        if(this._rendered) return
+        this._rendered = true
+        this.querySelectorAll('li').forEach((li, idx) => {
+            li.prepend(_('i', {class: idx === 0 ? 'ico ico-home' : 'ico ico-alone-right'}))
         })
     }
 }
 
 // Notice
 class Notice extends HTMLElement {
-    connectedCallback(){
+    connectedCallback(){this.render()}
+    render(){
+        if(this._rendered) return
+        this._rendered = true
         const href = this.getAttribute('href') || ''
         const children = [...this.children]
         this.innerHTML = `<i class="ico ico-volume"></i><notice-cont><aside></aside></notice-cont>${href ? `<a href="${href}" class="ico ico-more-horizontal"></a>` : ''}`
@@ -571,7 +654,7 @@ class Notice extends HTMLElement {
     }
 }
 
-// ============ Swiper ============
+// Swiper
 const parseSwiperView = raw => {
     raw = `${raw ?? ''}`.trim()
     if(!raw) return {base: 1, points: []}
@@ -587,12 +670,14 @@ class Swiper extends HTMLElement {
         if(!w) return
         const s = [...w.children], len = s.length
         if(!len) return
-        const d = this.hasAttribute('vertical') ? 'Y' : 'X'
+        const vert = this.hasAttribute('vertical')
+        const d = vert ? 'Y' : 'X'
         const fade = this.hasAttribute('fade')
         const loop = this.hasAttribute('loop') && len > 1
         const useTranslateLoop = loop && !fade
         const isThumb = this.hasAttribute('thumb')
         const {base, points} = parseSwiperView(this.getAttribute('view'))
+        const size = () => vert ? this.offsetHeight : this.offsetWidth
         const getView = () => {
             if(fade) return 1
             const ww = document.documentElement.clientWidth || window.innerWidth || 0
@@ -600,7 +685,7 @@ class Swiper extends HTMLElement {
             for(const [bp, view] of points) if(ww >= bp) cur = view
             return Math.max(1, cur)
         }
-        let v = getView(), idx = 0, drag = false, down = false, sX = 0, dX = 0, moved = false, wheelBusy = false, n = 1
+        let v = getView(), idx = 0, drag = false, down = false, sX = 0, dX = 0, pp = 0, moved = false, wheelBusy = false, n = 1
         let slides = s
         if(useTranslateLoop){
             n = Math.max(base, ...(points.map(([,view]) => view)), 1)
@@ -609,8 +694,9 @@ class Swiper extends HTMLElement {
             slides = [...w.children]
             idx = n
         }
-        if(this.hasAttribute('vertical') && this.offsetHeight < 10) this.style.height = '100vh'
+        if(vert && this.offsetHeight < 10) this.style.height = '100vh'
         this.style.setProperty('--swiper-view', v)
+        const unit = () => 100 / v
         const wrapIndex = i => ((i % len) + len) % len
         const realOf = i => fade ? wrapIndex(i) : useTranslateLoop ? wrapIndex(i - n) : i
         this._realOf = realOf
@@ -622,26 +708,22 @@ class Swiper extends HTMLElement {
         const setThumb = i => {
             if(!isThumb) return
             i = Math.max(0, Math.min(fade || !useTranslateLoop ? len - 1 : slides.length - 1, i))
-            const real = realOf(i)
+            const real = this._realIndex = realOf(i)
             this._activeDisplayIndex = i
-            this._realIndex = real
             upDot(real)
             slides.forEach((sl, j) => sl.classList.toggle('active', j === i))
             return real
         }
+        const markView = i => slides.forEach((sl, j) => sl.classList.toggle('view', fade ? j === i : j >= i && j < i + v))
         const go = (i, anim = true, emit = true) => {
-            if(fade){
-                i = loop ? wrapIndex(i) : clamp(i)
-                idx = i; this._realIndex = i
-                slides.forEach((sl, j) => sl.classList.toggle('view', j === i))
-            }else{
-                if(!useTranslateLoop) i = clamp(i)
-                idx = i
-                this._realIndex = realOf(i)
+            i = fade ? (loop ? wrapIndex(i) : clamp(i)) : (useTranslateLoop ? i : clamp(i))
+            if(!fade){
                 w.style.transition = anim ? 'transform .3s' : 'none'
-                w.style.transform = `translate${d}(${-i * 100 / v}%)`
-                slides.forEach((sl, j) => sl.classList.toggle('view', j >= i && j < i + v))
+                w.style.transform = `translate${d}(${-i * unit()}%)`
             }
+            idx = i
+            this._realIndex = realOf(i)
+            markView(i)
             upDot(this._realIndex)
             if(emit) this.dispatchEvent(new CustomEvent('slide', {detail: {idx: this._realIndex}}))
         }
@@ -656,9 +738,10 @@ class Swiper extends HTMLElement {
         }
         const fixLoop = () => {
             if(!useTranslateLoop) return false
-            if(idx >= n + len){ go(idx - len, false, false); return true }
-            if(idx < n){ go(idx + len, false, false); return true }
-            return false
+            if(idx >= n + len) go(idx - len, false, false)
+            else if(idx < n) go(idx + len, false, false)
+            else return false
+            return true
         }
         this.slideTo = (i, anim = true, emit = true) => {
             if(fade){
@@ -666,8 +749,7 @@ class Swiper extends HTMLElement {
                 setThumb(idx)
                 return
             }
-            i = useTranslateLoop ? wrapIndex(i) : i
-            const display = useTranslateLoop ? i + n : i
+            const display = useTranslateLoop ? wrapIndex(i) + n : i
             let start = idx
             if(display < start) start = display
             else if(display >= start + v) start = display - v + 1
@@ -675,18 +757,19 @@ class Swiper extends HTMLElement {
             go(start, anim, emit)
             setThumb(display)
         }
-        this.next = () => {
-            if(fade){ if(!loop && idx >= maxIdx()) return false; go(idx + 1); return true }
-            if(useTranslateLoop){ if(fixLoop()) w.offsetWidth; go(idx + 1); return true }
-            if(idx >= maxIdx()) return false
-            go(idx + 1); return true
+        const move = dir => {
+            if(useTranslateLoop){
+                if(fixLoop()) w.offsetWidth
+                go(idx + dir)
+                return true
+            }
+            const i = idx + dir
+            if(!loop && (i < 0 || i > maxIdx())) return false
+            go(i)
+            return true
         }
-        this.prev = () => {
-            if(fade){ if(!loop && idx <= 0) return false; go(idx - 1); return true }
-            if(useTranslateLoop){ if(fixLoop()) w.offsetWidth; go(idx - 1); return true }
-            if(idx <= 0) return false
-            go(idx - 1); return true
-        }
+        this.next = () => move(1)
+        this.prev = () => move(-1)
         w.addEventListener('transitionend', e => { if(!fade && e.target === w) fixLoop() })
         if(dot){
             renderDot()
@@ -695,47 +778,63 @@ class Swiper extends HTMLElement {
                 if(i >= 0) this.slideTo(i)
             })
         }
+        const warpTo = t => {
+            const off = t - idx
+            const shift = off > len / 2 && idx + len <= maxIdx() ? len : off < -len / 2 && idx - len >= 0 ? -len : 0
+            if(!shift) return
+            idx += shift
+            pp -= shift * unit()
+            w.style.transition = 'none'
+            w.style.transform = `translate${d}(${pp}%)`
+            w.offsetWidth
+        }
         const endDrag = () => {
             down = false
             if(!drag) return
             drag = false
+            const m = size()
             if(fade){
-                const nextIdx = dX > 0 ? idx - 1 : idx + 1
-                const m = d === 'X' ? this.offsetWidth : this.offsetHeight
-                go(moved && Math.abs(dX) > m / 5 ? nextIdx : idx)
+                const i = idx + (dX > 0 ? -1 : 1)
+                go(moved && Math.abs(dX) > m / 5 ? i : idx)
                 return
             }
-            const m = d === 'X' ? this.offsetWidth : this.offsetHeight
-            const swiped = moved && Math.abs(dX) > m / v / 5
+            const stepPx = m / v
+            const delta = useTranslateLoop ? (pp + idx * unit()) / unit() : dX / stepPx
+            const steps = moved && Math.abs(delta) * stepPx > Math.min(stepPx * .3, 300) ? Math.max(1, Math.round(Math.abs(delta))) : 0
             if(moved) this._clickBlockUntil = Date.now() + 120
-            swiped ? (dX > 0 ? this.prev() : this.next()) || go(idx) : go(idx)
+            if(!steps) return go(idx)
+            const dir = delta > 0 ? -1 : 1
+            if(!useTranslateLoop) return go(clamp(idx + dir * steps))
+            const t = n + wrapIndex(idx - n + dir * Math.min(steps, len - 1))
+            warpTo(t)
+            go(t)
         }
         this.addEventListener('pointerdown', e => {
-            if(e.target.closest?.('[ignore]')) return
-            down = true
-            sX = d === 'X' ? e.clientX : e.clientY
+            if(e.target.closest?.('[ignore], swiper-arrow, swiper-dot')) return
+            down = drag = true
+            sX = vert ? e.clientY : e.clientX
             dX = 0
+            pp = -idx * unit()
             moved = false
             this._clickBlockUntil = 0
-            drag = true
-            if(!fade) w.style.transition = 'none', w.style.transform = `translate${d}(${-idx * 100 / v}%)`
+            this.setPointerCapture(e.pointerId)
+            if(!fade){ w.style.transition = 'none'; w.style.transform = `translate${d}(${pp}%)` }
             e.preventDefault()
         })
+        ;['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => this.addEventListener(t, endDrag))
         this.addEventListener('pointermove', e => {
-            dX = (d === 'X' ? e.clientX : e.clientY) - sX
+            dX = (vert ? e.clientY : e.clientX) - sX
             moved = moved || Math.abs(dX) > 3
             if(!drag){if(down && moved) this._clickBlockUntil = Date.now() + 120; return}
             if(fade) return
-            const m = d === 'X' ? this.offsetWidth : this.offsetHeight
-            const min = -maxIdx() * 100 / v
-            let p = -idx * 100 / v + dX / m * 100
+            const min = -maxIdx() * unit()
+            let p = -idx * unit() + dX / size() * 100
             if(loop) p = Math.max(min, Math.min(0, p))
             else if(p > 0) p *= .35
             else if(p < min) p = min + (p - min) * .35
+            pp = p
             w.style.transform = `translate${d}(${p}%)`
         })
-        document.addEventListener('pointerup', endDrag)
-        this.addEventListener('pointerleave', endDrag)
         this.addEventListener('click', e => {
             if(Date.now() < (this._clickBlockUntil || 0)){e.preventDefault(); e.stopImmediatePropagation(); return}
             if(e.target.closest?.('a')) return
@@ -746,7 +845,7 @@ class Swiper extends HTMLElement {
             const target = sl.getAttribute('target')
             target ? window.open(href, target) : location.href = href
         }, true)
-        this.addEventListener('wheel', e => {
+        if(vert || this.hasAttribute('wheel')) this.addEventListener('wheel', e => {
             e.preventDefault()
             if(wheelBusy) return
             wheelBusy = true
@@ -756,14 +855,16 @@ class Swiper extends HTMLElement {
         const arr = this.querySelector('swiper-arrow')
         if(arr) arr.innerHTML = '<swiper-prev></swiper-prev><swiper-next></swiper-next>'
         const pv = this.querySelector('swiper-prev'), nx = this.querySelector('swiper-next')
-        if(pv){ pv.classList.add('ico', this.hasAttribute('vertical') ? 'ico-alone-top' : 'ico-alone-left'); pv.addEventListener('click', () => this.prev()) }
-        if(nx){ nx.classList.add('ico', this.hasAttribute('vertical') ? 'ico-alone-bottom' : 'ico-alone-right'); nx.addEventListener('click', () => this.next()) }
+        if(pv){ pv.classList.add('ico', vert ? 'ico-alone-top' : 'ico-alone-left'); pv.addEventListener('click', () => this.prev()) }
+        if(nx){ nx.classList.add('ico', vert ? 'ico-alone-bottom' : 'ico-alone-right'); nx.addEventListener('click', () => this.next()) }
         const ap = parseFloat(this.getAttribute('autoplay')) * 1000
+        let tid = 0
+        const auto = () => this.next() || go(0, false)
+        const run = () => tid = setInterval(auto, ap)
         if(ap){
-            const auto = () => this.next() || go(0, false)
-            let tid = setInterval(auto, ap)
+            run()
             this.addEventListener('pointerenter', () => clearInterval(tid))
-            this.addEventListener('pointerleave', () => { clearInterval(tid); tid = setInterval(auto, ap) })
+            this.addEventListener('pointerleave', run)
         }
         if(points.length && !this._viewResizeBound){
             this._viewResizeBound = 1
@@ -809,78 +910,88 @@ class Swiper extends HTMLElement {
 
 //  Page
 function pageRender(el){
-    const total = parseInt(el.getAttribute('total')) || 0
-    const limit = parseInt(el.getAttribute('limit')) || 10
-    const param = el.getAttribute('param')
-    const attrPage = parseInt(el.getAttribute('page')) || 1
-    const urlPage = param ? parseInt(new URLSearchParams(window.location.search).get(param)) : NaN
-    const pages = Math.max(1, Math.ceil(total / limit))
-    const p = Math.min(pages, Math.max(1, Number.isNaN(urlPage) ? attrPage : urlPage))
-    el.setAttribute('page', p)
-    if(pages <= 1){el.innerHTML = ''; return}
-    let start = Math.max(1, p - 2)
-    let end = Math.min(pages, start + 4)
-    if(end - start < 4) start = Math.max(1, end - 4)
-    let html = ''
-    html += `<a class="ico ico-alone-side-left" data-action="first" ${p<=1?'disabled':''}></a>`
-    html += `<a class="ico ico-alone-left" data-action="prev" ${p<=1?'disabled':''}></a>`
-    html += '<ul>'
-    for(let i = start; i <= end; i++){html += `<a href="javascript:void(0)" ${i===p?'class="active"':''} data-page="${i}">${i}</a>`}
-    html += '</ul>'
-    html += `<a class="ico ico-alone-right" data-action="next" ${p>=pages?'disabled':''}></a>`
-    html += `<a class="ico ico-alone-side-right" data-action="last" ${p>=pages?'disabled':''}></a>`
-    html += `<span>${p}/${pages}</span>`
-    html += `<input type="text" data-jump>`
-    html += `<a class="ico ico-arrow-enter" data-go></a>`
-    el.innerHTML = html
-    el._pageGo = (pg) => {
-        const curTotal = parseInt(el.getAttribute('total')) || 0
-        const curPages = Math.max(1, Math.ceil(curTotal / limit))
-        if(pg < 1 || pg > curPages) return
-        el.setAttribute('page', pg)
-        if(param){
-            const url = new URL(window.location)
-            url.searchParams.set(param, pg)
-            window.location.href = url.toString()
-        } else {
-            el.dispatchEvent(new CustomEvent('pagechange', {
-                detail: {page: pg, limit, total: curTotal, pages: curPages},
-                bubbles: true
-            }))
-        }
-        pageRender(el)
+    const draw = () => {
+        const total = parseInt(el.getAttribute('total')) || 0
+        const limit = parseInt(el.getAttribute('limit')) || 10
+        const pages = Math.max(1, Math.ceil(total / limit))
+        const p = Math.min(pages, Math.max(1, parseInt(el.getAttribute('page')) || 1))
+        el.setAttribute('page', p)
+        if(pages <= 1){el.innerHTML = ''; return}
+        let start = Math.max(1, p - 2)
+        let end = Math.min(pages, start + 4)
+        if(end - start < 4) start = Math.max(1, end - 4)
+        let html = ''
+        html += `<a class="ico ico-alone-side-left" data-action="first" ${p<=1?'disabled':''}></a>`
+        html += `<a class="ico ico-alone-left" data-action="prev" ${p<=1?'disabled':''}></a>`
+        html += '<ul>'
+        for(let i = start; i <= end; i++) html += `<a ${i===p?'class="active"':''} data-page="${i}">${i}</a>`
+        html += '</ul>'
+        html += `<a class="ico ico-alone-right" data-action="next" ${p>=pages?'disabled':''}></a>`
+        html += `<a class="ico ico-alone-side-right" data-action="last" ${p>=pages?'disabled':''}></a>`
+        html += `<span>${p}/${pages}</span>`
+        html += `<input type="text" data-jump>`
+        html += `<a class="ico ico-arrow-enter" data-action="go"></a>`
+        el.innerHTML = html
     }
     if(!el._pageBound){
+        el._pageBound = true
+        const param = el.getAttribute('param')
+        const go = (pg, push = true) => {
+            const total = parseInt(el.getAttribute('total')) || 0
+            const limit = parseInt(el.getAttribute('limit')) || 10
+            const pages = Math.max(1, Math.ceil(total / limit))
+            pg = parseInt(pg) || (parseInt(el.getAttribute('page')) || 1)
+            pg = Math.min(pages, Math.max(1, pg))
+            el.setAttribute('page', pg)
+            if(param && push){
+                const url = new URL(location)
+                url.searchParams.set(param, pg)
+                history.pushState(null, '', url)
+            }
+            el.dispatchEvent(new CustomEvent('pagechange', {
+                detail: {page: pg, limit, total, pages},
+                bubbles: true
+            }))
+            draw()
+        }
+        el._pageGo = go
+        el.jumpTo = (pg, newTotal) => {
+            if(newTotal !== undefined) el.setAttribute('total', newTotal)
+            go(pg)
+        }
+        if(param){
+            const v = parseInt(new URLSearchParams(location.search).get(param))
+            if(!Number.isNaN(v)) el.setAttribute('page', v)
+            window.addEventListener('popstate', () => {
+                if(!el.isConnected) return
+                const p = parseInt(new URLSearchParams(location.search).get(param))
+                go(Number.isNaN(p) ? 1 : p, false)
+            })
+        }
         el.addEventListener('click', e => {
-            const target = e.target.closest('[data-action], [data-page]')
+            const target = e.target.closest?.('[data-action], [data-page]')
             if(!target) return
+            const pageNum = parseInt(target.dataset.page)
+            if(pageNum) return go(pageNum)
             const action = target.dataset.action
-            const pageNum = target.dataset.page
-            if(pageNum) return el._pageGo(parseInt(pageNum))
+            const cur = parseInt(el.getAttribute('page')) || 1
             if(action === 'go'){
                 const val = parseInt(el.querySelector('[data-jump]')?.value)
-                if(val) el._pageGo(val)
-                return
-            }
-            if(action === 'first') return el._pageGo(1)
-            if(action === 'last'){
-                const p = Math.max(1, Math.ceil((parseInt(el.getAttribute('total')) || 0) / limit))
-                return el._pageGo(p)
-            }
-            if(action === 'prev') return el._pageGo((parseInt(el.getAttribute('page')) || 1) - 1)
-            if(action === 'next') return el._pageGo((parseInt(el.getAttribute('page')) || 1) + 1)
+                if(val) go(val)
+            }else if(action === 'first') go(1)
+            else if(action === 'prev') go(cur - 1)
+            else if(action === 'next') go(cur + 1)
+            else if(action === 'last') go(Math.max(1, Math.ceil((parseInt(el.getAttribute('total')) || 0) / (parseInt(el.getAttribute('limit')) || 10))))
         })
-        el._pageBound = true
+        el.addEventListener('keydown', e => {
+            if(e.key === 'Enter' && e.target.matches?.('[data-jump]')){
+                e.stopPropagation()
+                const val = parseInt(e.target.value)
+                if(val) go(val)
+            }
+        })
     }
-    el.jumpTo = function(pg, newTotal){
-        if(newTotal !== undefined) el.setAttribute('total', newTotal)
-        if(!el._pageGo || newTotal !== undefined) pageRender(el)
-        el._pageGo(pg)
-    }
-    const goBtn = el.querySelector('[data-go]')
-    if(goBtn) goBtn.addEventListener('click', (e) => {e.stopPropagation(); const val = parseInt(el.querySelector('[data-jump]')?.value); if(val) el._pageGo(val)})
-    const input = el.querySelector('[data-jump]')
-    if(input) input.addEventListener('keydown', (e) => {if(e.key === 'Enter'){e.stopPropagation(); const val = parseInt(e.target.value); if(val) el._pageGo(val)}})
+    draw()
 }
 
 // ============ Semantic Element Lifecycle ============
@@ -892,19 +1003,10 @@ const semanticElements = [
     ['crumb', Crumb], ['notice', Notice], ['swiper', Swiper]
 ]
 function mountElement(el, Cls, tag){
-    if(el._uiggElement === tag) return el
-    if(el._uiggElement) unmountElement(el)
-    if(!el._uiggOriginalPrototype) el._uiggOriginalPrototype = Object.getPrototypeOf(el)
+    if(el._uiggElement) return el
     Object.setPrototypeOf(el, Cls.prototype)
     el._uiggElement = tag
     el.connectedCallback?.()
-    return el
-}
-function unmountElement(el){
-    if(!el._uiggElement) return el
-    el.disconnectedCallback?.()
-    if(el._uiggOriginalPrototype) Object.setPrototypeOf(el, el._uiggOriginalPrototype)
-    delete el._uiggElement
     return el
 }
 function initCustomElements(root = document){
@@ -929,7 +1031,7 @@ function langLoad(root = document){
     if(_langData) return writeLang(_langData, root), Promise.resolve()
     if(_langLoad) return _langLoad
     if(scoped(root, '[lang]').length === 0 && scoped(document, '[lang]').length === 0) return Promise.resolve()
-    const langType = getCookie('lang') === '' ? 'en' : getCookie('lang')
+    const langType = getCookie('lang') || 'en'
     _langLoad = fetch(`../lang/${langType}.json`).then(async r => {
         if(!r.ok){_langLoad = null; return}
         _langData = await r.json()
@@ -981,46 +1083,33 @@ function initAudio(){
         }
     })
 }
-function scrollAnim(box, from, to){
-    let start
-    requestAnimationFrame(function step(t){
-      start ??= t
-      let p = Math.min((t - start) / 500, 1)
-      box.scrollTop = from + (to - from) * (p < .5 ? 2*p*p : -1+(4-2*p)*p)
-      p < 1 && requestAnimationFrame(step)
-    })
+function scrollAnim(box, to){
+    const from = box.scrollTop, start = performance.now()
+    const step = now => {
+        const p = Math.min((now - start) / 500, 1)
+        box.scrollTop = from + (to - from) * (p < .5 ? 2*p*p : -1 + (4 - 2*p)*p)
+        if(p < 1) requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
 }
 function initSmooth(root = document){
-    scoped(root, '.smooth').forEach(a =>
-      a.onclick = e => {
-        e.preventDefault()
+    scoped(root, '.smooth').forEach(a => a.onclick = e => {
         const href = a.getAttribute('href')
-        if(!href || href[0] !== '#') return
-        let el = $(href),
-            box = el, start, s, d
-        if(!el) return
-        while ((box = box.parentElement) && box !== document.body && box.scrollHeight <= box.clientHeight);
-        box = box && box !== document.body ? box : document.scrollingElement
-        s = box.scrollTop
-        d = box === document.scrollingElement
-          ? el.getBoundingClientRect().top
-          : el.getBoundingClientRect().top - box.getBoundingClientRect().top
-        scrollAnim(box, s, s + d)
-      }
-    )
+        if(!href || href[0] !== '#' || !$(href)) return
+        e.preventDefault()
+        const el = $(href)
+        let box = el.parentElement
+        while(box && box !== document.body && box.scrollHeight <= box.clientHeight) box = box.parentElement
+        if(!box || box === document.body) box = document.scrollingElement
+        const top = el.getBoundingClientRect().top - (box === document.scrollingElement ? 0 : box.getBoundingClientRect().top)
+        scrollAnim(box, box.scrollTop + top)
+    })
 }
 function initTop(root = document){
-    const bound = initTop._bound || (initTop._bound = new WeakSet())
     scoped(root, '.top.btn').forEach(el => el.classList.add('ico', 'ico-alone-top'))
-    scoped(root, '.top').forEach(btn => {
-        btn.onclick = e => {
-            e.preventDefault()
-            scrollAnim(document.scrollingElement, scrollY, 0)
-        }
-        const doc = btn.ownerDocument, win = doc.defaultView
-        if(bound.has(doc)) return
-        bound.add(doc)
-        win.addEventListener('scroll', () => {doc.querySelectorAll('.top').forEach(t => {t.style.opacity = win.scrollY > win.innerHeight ? '1' : '0'})}, {passive: true})
+    scoped(root, '.top').forEach(btn => btn.onclick = e => {
+        e.preventDefault()
+        scrollAnim(document.scrollingElement, 0)
     })
 }
 function initReturn(root = document){scoped(root, '.return').forEach(a => {if(a._uiggReturnInit) return; a._uiggReturnInit = true; a.addEventListener('click', () => history.back(-1))})}
@@ -1029,29 +1118,25 @@ function initPopLinks(root = document){
         if(a._uiggPopLinkInit) return
         a._uiggPopLinkInit = true
         a.addEventListener('click', function(){
-        const popId = this.getAttribute('pop')
-        const pop = $(`pop[pop="${popId}"]`)
-        if(pop) pop.style.display = 'block'
+            const popId = this.getAttribute('pop')
+            const pop = $(`pop[pop="${popId}"]`)
+            if(pop) pop.showPopover()
         })
     })
-    if(initPopLinks._escBound) return
-    document.addEventListener('keydown', e => {
-        if(e.key !== 'Escape') return
-        const pops = $$('pop').filter(pop => getComputedStyle(pop).display !== 'none')
-        const pop = pops.at(-1)
-        if(pop) pop.style.display = 'none'
-    })
-    initPopLinks._escBound = true
 }
+const toggleClasses = new Set(['checkbox', 'checkbox-done', 'checkbox-cancel', 'favorite', 'star', 'visibility', 'password', 'mic', 'volume', 'muzak', 'phonecard', 'cinema', 'camera', 'aim', 'semaphore', 'suitcase', 'light', 'thumb-up', 'thumb-down', 'devicerotate', 'thumbtack', 'bell', 'place', 'link', 'blur', 'toggle'])
+const radioClasses = new Set(['radio', 'radio-done'])
+const hasClass = (el, set) => el?.classList && [...el.classList].some(c => set.has(c))
 function initToggle(root = document){
-    const toggleSelector = ['o.checkbox', 'o.checkbox-done', 'o.checkbox-cancel', 'o.favorite', 'o.star', 'o.visibility', 'o.password', 'o.mic', 'o.volume', 'o.muzak', 'o.phonecard', 'o.cinema', 'o.camera', 'o.aim', 'o.semaphore', 'o.suitcase', 'o.light', 'o.thumb-up', 'o.thumb-down', 'o.devicerotate', 'o.thumbtack', 'o.bell', 'o.place', 'o.link', 'o.blur', 'o.toggle'].join(',')
-    scoped(root, toggleSelector).forEach(el => {
+    scoped(root, 'o').forEach(el => {
+        if(!hasClass(el, toggleClasses)) return
         el.getData = () => el.classList.contains('active')
         el.setData = v => { el.classList.toggle('active', !!v); return el }
+        el.reset = () => el.classList.remove('active')
     })
     scoped(root, '.parent[name]').forEach(el => {
         const rs = () => el.querySelectorAll(':scope>o.radio,:scope>o.radio-done')
-        const cs = () => el.querySelectorAll(':scope>o.checkbox,:scope>o.checkbox-done')
+        const cs = () => el.querySelectorAll(':scope>o.checkbox,:scope>o.checkbox-done,:scope>o.checkbox-cancel')
         const vOf = o => o.getAttribute('data') || o.nextElementSibling?.textContent?.trim() || ''
         el.getData = () => {
             const r = rs()
@@ -1063,34 +1148,33 @@ function initToggle(root = document){
         }
         el.setData = v => {
             const vs = Array.isArray(v) ? v.map(String) : v == null ? [] : [String(v)]
-            const first = vs[0] || ''
-            rs().forEach(o => o.classList.toggle('active', vOf(o) === first))
+            const first = vs[0] ?? null
+            rs().forEach(o => {const val = vOf(o); o.classList.toggle('active', first !== null && val !== '' && val === first)})
             const set = new Set(vs)
             cs().forEach(o => o.classList.toggle('active', set.has(vOf(o))))
         }
+        el.reset = () => el.querySelectorAll('o').forEach(o => o.classList.remove('active'))
     })
     if(initToggle._bound) return
     document.addEventListener('click', e => {
-        const target = e.target.closest?.(toggleSelector)
-        target?.classList.toggle('active')
-        if(target?.matches('o.checkbox-all')){
-            const parent = target.closest('.parent')
-            const checkboxes = [...(parent?.querySelectorAll('o.checkbox, o.checkbox-done') || [])]
-            const isActive = target.classList.contains('active')
-            checkboxes.forEach(c => c.classList.toggle('active', isActive))
+        const o = e.target.closest?.('o')
+        if(!o) return
+        if(hasClass(o, radioClasses)){
+            const parent = o.closest('.parent')
+            parent?.querySelectorAll('o.radio, o.radio-done').forEach(r => r.classList.remove('active'))
+            o.classList.add('active')
+            return
         }
-        if(target?.matches('o.password')){
-            const input = target.parentElement?.querySelector('input')
+        if(!hasClass(o, toggleClasses)) return
+        o.classList.toggle('active')
+        if(o.classList.contains('checkbox-all')){
+            const active = o.classList.contains('active')
+            o.closest('.parent')?.querySelectorAll('o.checkbox, o.checkbox-done, o.checkbox-cancel').forEach(c => c.classList.toggle('active', active))
+        } else if(o.classList.contains('password')){
+            const input = o.parentElement?.querySelector('input')
             if(input) input.type = input.type === 'password' ? 'text' : 'password'
         }
     }, true)
-    document.addEventListener('click', e => {
-        const radio = e.target.closest?.('o.radio, o.radio-done')
-        if(!radio) return
-        const parent = radio.closest('.parent')
-        parent?.querySelectorAll('o.radio, o.radio-done').forEach(r => r.classList.remove('active'))
-        radio.classList.add('active')
-    })
     initToggle._bound = true
 }
 function initAutoTextarea(root = document){
@@ -1105,58 +1189,30 @@ function Images(im){
     im._uiggImagesInit = true
     const multi = im.hasAttribute('multiple')
     const accept = (im.getAttribute('accept') || '.jpg,.jpeg,.png,.webp,.gif')
-        .split(',')
-        .map(v => v.trim())
-        .filter(Boolean)
-        .map(v => v.includes('/') || v.startsWith('.') ? v : `.${v}`)
-        .join(',')
-    const inp = _('input', {
-        type: 'file', multiple: multi,
-        accept,
-        style: 'display:none'
-    })
+        .split(',').map(v => v.trim()).filter(Boolean)
+        .map(v => v.includes('/') || v.startsWith('.') ? v : `.${v}`).join(',')
+    const inp = _('input', {type: 'file', multiple: multi, accept, style: 'display:none'})
     im.appendChild(inp)
-    im._files = []
     im._defaultHTML = [...im.querySelectorAll('li')].map(li => li.cloneNode(true))
     let replacing = null
     let btn = im.querySelector('add')
     if(!btn){ btn = _('add'); im.appendChild(btn) }
     const syncAdd = () => { if(!multi) btn.style.display = im.querySelector('li') ? 'none' : '' }
-    const revoke = li => { if(li?._url) URL.revokeObjectURL(li._url) }
     const removeItem = li => {
         if(!li) return
-        if(li._file){
-            const idx = im._files.indexOf(li._file)
-            if(idx !== -1) im._files.splice(idx, 1)
-        }
-        revoke(li)
+        if(li._url) URL.revokeObjectURL(li._url)
         li.remove()
     }
-    const clear = () => [...im.querySelectorAll('li')].forEach(removeItem)
-    const normalize = v => {
-        const arr = Array.isArray(v) ? v : (v == null || v === '' ? [] : [v])
-        return multi ? arr.filter(Boolean) : arr.filter(Boolean).slice(0, 1)
-    }
+    const clear = () => im.querySelectorAll('li').forEach(removeItem)
     const createItem = item => {
         const isBlob = typeof Blob !== 'undefined' && item instanceof Blob
         const src = isBlob ? URL.createObjectURL(item) : String(item || '')
-        if(!src) return null
-        const li = _('li')
-        const img = _('img', { src })
-        img.setAttribute('cover', '')
-        if(isBlob){
-            li._file = item
-            li._url = src
-            im._files.push(item)
-        }
-        li.append(img, _('n'))
+        if(!src) return
+        const li = _('li', _('img', {src, cover: ''}), _('n'))
+        if(isBlob){ li._file = item; li._url = src }
         return li
     }
-    const addItem = item => {
-        const li = createItem(item)
-        if(li) btn.before(li)
-        return li
-    }
+    const addItem = item => { const li = createItem(item); if(li) btn.before(li) }
     const open = li => { replacing = li || null; inp.click() }
     btn.addEventListener('click', () => open())
     inp.addEventListener('change', () => {
@@ -1173,30 +1229,23 @@ function Images(im){
         inp.value = ''
     })
     im.addEventListener('click', e => {
-        if(e.target.matches('li img')){
-            open(e.target.closest('li'))
-            return
-        }
+        if(e.target.matches('li img')) return open(e.target.closest('li'))
         if(!e.target.matches('n')) return
         removeItem(e.target.closest('li'))
         syncAdd()
     })
     im.getData = () => {
-        const data = [...im.querySelectorAll('li')].map(li => {
-            const img = li.querySelector('img')
-            return li._file || img?.getAttribute('src') || img?.src
-        }).filter(Boolean)
+        const data = [...im.querySelectorAll('li')].map(li => li._file || li.querySelector('img')?.getAttribute('src') || li.querySelector('img')?.src).filter(Boolean)
         return multi ? data : data[0] || null
     }
     im.setData = v => {
         clear()
-        im._files = []
-        normalize(v).forEach(addItem)
+        const arr = (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]).filter(Boolean)
+        ;(multi ? arr : arr.slice(0, 1)).forEach(addItem)
         syncAdd()
     }
     im.reset = () => {
         clear()
-        im._files = []
         im._defaultHTML.forEach(li => btn.before(li.cloneNode(true)))
         syncAdd()
     }
@@ -1213,8 +1262,12 @@ function initRandom(root = document){
     })
     scoped(root, '[uigg="color"]').forEach(el => {el.style.backgroundColor = `rgb(${randCol()}, ${randCol()}, ${randCol()})`})
     scoped(root, '[uigg="pattern"]').forEach(el => {el.style.backgroundImage = `url(//ui.gg/lib/images/pattern/${randIdx()}.svg)`})
-    scoped(root, '[uigg="txt"]').forEach(el => {if(!el.getAttribute('lang') && !el.innerHTML){el.innerHTML += randomSentences}})
-    scoped(root, '[uigg="title"]').forEach(el => {if(!el.getAttribute('lang') && !el.innerHTML){el.innerHTML += randomSentences[Math.floor(Math.random() * randomSentences.length)]}})
+    const txt = scoped(root, '[uigg="txt"]'), title = scoped(root, '[uigg="title"]')
+    if(txt.length || title.length){
+        const sentences = Array.from({length: 10}, () => randomSentence())
+        txt.forEach(el => {if(!el.getAttribute('lang') && !el.innerHTML) el.innerHTML += sentences.join(' ')})
+        title.forEach(el => {if(!el.getAttribute('lang') && !el.innerHTML) el.innerHTML += sentences[Math.floor(Math.random() * sentences.length)]})
+    }
     const emot = scoped(root, '[uigg="emot"]')[0]
     if(emot){emot.innerHTML = Array.from({length: 100}, (_, i) => `<img src="//ui.gg/lib/emot/${i+1}.svg" class="emot" />`).join('')}
 }
@@ -1268,44 +1321,40 @@ function initDrag(root = document){
     scoped(root, '[drag]').forEach(ct => {
         if(ct._uiggDragInit) return
         ct._uiggDragInit = true
-        let el = null, ph = null, sx = 0, sy = 0, ox = 0, oy = 0, moved = false
+        let el = null, ph = null, sx = 0, sy = 0, ox = 0, oy = 0, css = ''
         const hdl = ct.getAttribute('drag')
+        if(hdl) ct.querySelectorAll(hdl).forEach(h => h.style.cursor = 'move')
         ct.addEventListener('pointerdown', e => {
             if(e.target.closest?.('[ignore]')) return
             const li = e.target.closest('li')
-            if(!li || !ct.contains(li)) return
-            if(hdl && !e.target.closest(hdl)) return
-            el = li; sx = e.clientX; sy = e.clientY; moved = false
+            if(!li || !ct.contains(li) || (hdl && !e.target.closest(hdl))) return
+            el = li; sx = e.clientX; sy = e.clientY; css = li.style.cssText
+            ct.setPointerCapture(e.pointerId)
             e.preventDefault()
         })
         ct.addEventListener('pointermove', e => {
-            if(!el) return
-            if(!moved && Math.abs(e.clientX - sx) < 5 && Math.abs(e.clientY - sy) < 5) return
-            moved = true
+            if(!el || (!ph && Math.abs(e.clientX - sx) < 5 && Math.abs(e.clientY - sy) < 5)) return
             if(!ph){
-                ph = _('li', 'drag-hole')
-                el.after(ph)
-                el.classList.add('drag-float')
                 const r = el.getBoundingClientRect()
                 ox = e.clientX - r.left; oy = e.clientY - r.top
-                el.style.width = r.width + 'px'
-                ph.style.width = r.width + 'px'
-                ph.style.height = r.height + 'px'
+                ph = _('li', {class:'drag-hole', style:{width:r.width+'px', height:r.height+'px'}})
+                el.after(ph); el.classList.add('drag-float'); el.style.width = ph.style.width
             }
-            el.style.position = 'fixed'; el.style.zIndex = '9999'; el.style.pointerEvents = 'none'
-            el.style.left = (e.clientX - ox) + 'px'; el.style.top = (e.clientY - oy) + 'px'
-            const after = [...ct.children].filter(li => !li.matches('.drag-float, .drag-hole')).find(li => e.clientY < li.getBoundingClientRect().top + li.offsetHeight / 2)
-            after ? after.before(ph) : ct.appendChild(ph)
+            Object.assign(el.style, {position:'fixed', zIndex:9999, pointerEvents:'none', left:(e.clientX-ox)+'px', top:(e.clientY-oy)+'px'})
+            const li = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('li')
+            if(li?.parentNode === ct && li !== ph && li !== el){
+                const r = li.getBoundingClientRect(), ref = e.clientY < r.top + r.height / 2 ? li : li.nextElementSibling
+                if(ref !== ph && ph.nextElementSibling !== ref) ref ? ref.before(ph) : ct.append(ph)
+            }
         })
         const end = () => {
             if(!el) return
-            if(ph){ ph.replaceWith(el) }
-            el.style.cssText = ''
-            el.classList.remove('drag-float')
-            if(moved) ct.dispatchEvent(new CustomEvent('sort', {bubbles: true}))
+            if(ph) ph.replaceWith(el)
+            el.style.cssText = css; el.classList.remove('drag-float')
+            if(ph) ct.dispatchEvent(new CustomEvent('sort', {bubbles: true}))
             el = ph = null
         }
-        document.addEventListener('pointerup', end)
+        ;['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => ct.addEventListener(t, end))
     })
 }
 function initRange(root = document){
@@ -1334,65 +1383,42 @@ function alone(elements){
         el.innerHTML = html
     })
 }
-function touch(selector, direction, callback, threshold){
-    const element = typeof selector === 'string' ? $(selector) : selector
-    if(!element || !callback) return
-    if(!threshold) threshold = 100
-    const prevTouchAction = element.style.touchAction
-    element.style.touchAction = 'none'
-    let startPos = null
-    function handleStart(e){
-        startPos = {x: e.pageX, y: e.pageY}
-    }
-    function handleEnd(e){
-        if(!startPos) return
-        const dx = e.pageX - startPos.x
-        const dy = e.pageY - startPos.y
-        startPos = null
-        if(Math.abs(dx) < threshold && Math.abs(dy) < threshold) return
-        const match = direction === 'all'
-            || (direction === 'left' && dx < -threshold)
-            || (direction === 'right' && dx > threshold)
-            || (direction === 'up' && dy < -threshold)
-            || (direction === 'down' && dy > threshold)
-        if(match){
-            if(direction === 'all'){callback.call(element, Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'))}
-            else callback.call(element)
-        }
-    }
-    element.addEventListener('pointerdown', handleStart)
-    element.addEventListener('pointerup', handleEnd)
-    return {off: () => {element.removeEventListener('pointerdown', handleStart); element.removeEventListener('pointerup', handleEnd); element.style.touchAction = prevTouchAction}}
+function touch(selector, direction, callback, threshold = 100){
+    const el = typeof selector === 'string' ? $(selector) : selector
+    if(!el || !callback) return
+    const prev = el.style.touchAction, ac = new AbortController(), {signal} = ac
+    let sx = NaN, sy = NaN; el.style.touchAction = 'pan-y'
+    el.addEventListener('pointerdown', e => { sx = e.pageX; sy = e.pageY }, {signal})
+    el.addEventListener('pointercancel', () => { sx = sy = NaN }, {signal})
+    el.addEventListener('pointerup', e => {
+        const dx = e.pageX - sx, dy = e.pageY - sy
+        sx = sy = NaN
+        const adx = Math.abs(dx), ady = Math.abs(dy), dir = adx > ady ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down')
+        if(Math.max(adx, ady) >= threshold && (direction === 'all' || direction === dir)) callback.call(el, dir)
+    }, {signal})
+    return {off: () => { ac.abort(); el.style.touchAction = prev }}
 }
 
-// ============ State API ============
+// ============ API ============
+
+// State
 const stateMap = {load: 'load', loading: 'load', empty: 'empty', error: 'error', done: 'done'}
 const stateTags = ['load', 'empty', 'error', 'done']
 const stateTag = status => stateTags.includes(status) ? status : 'done'
 const stateItems = box => [...box.querySelectorAll(':scope > load, :scope > empty, :scope > error, :scope > done')]
+const stateNormalize = v => v instanceof Node ? [v]
+    : Array.isArray(v) ? v.flatMap(stateNormalize)
+    : v?.text !== undefined ? [document.createTextNode(v.text)]
+    : v?.html !== undefined ? stateNormalize(v.html)
+    : typeof v === 'string' ? (_tpl.innerHTML = v, [..._tpl.content.childNodes])
+    : v == null ? [] : [document.createTextNode(v)]
 function stateContent(item, html){
     if(!item) return
-    if(html === undefined){
-        if(item.tagName !== 'LOAD' && !item.textContent.trim()){
-            const defaults = {EMPTY: 'empty', ERROR: 'error', DONE: 'done'}
-            item.textContent = defaults[item.tagName] || ''
-        }
-        return
-    }
+    if(html === undefined) html = item.tagName === 'LOAD' || item.textContent.trim() ? undefined
+        : stateMap[item.tagName.toLowerCase()] || ''
+    if(html === undefined) return
     item.classList.remove('default')
-    if(typeof Node !== 'undefined' && html instanceof Node){
-        item.replaceChildren(html)
-        return
-    }
-    if(Array.isArray(html) && typeof Node !== 'undefined' && html.every(el => el instanceof Node)){
-        item.replaceChildren(...html)
-        return
-    }
-    if(html && typeof html === 'object'){
-        if(html.html !== undefined){item.innerHTML = html.html; return}
-        if(html.text !== undefined){item.textContent = html.text; return}
-    }
-    item.innerHTML = html
+    item.replaceChildren(...stateNormalize(html))
 }
 function state(target, status = 'done', html){
     const box = normalizeRoot(target)
@@ -1416,120 +1442,70 @@ function initState(root = document){
     return root
 }
 
-// ============ Form API ============
-function gVal(el){
-    if(el.tagName==='INPUT'){
-        if(el.type==='file')return el.files[0]||null
-        if(el.type==='checkbox')return el.checked?(el.value||'on'):''
-        if(el.type==='radio')return el.checked?(el.value||'on'):null
-        if(el.type==='number'||el.type==='range')return el.value===''?'':Number(el.value)
-        return el.value
-    }
-    if(el.tagName==='TEXTAREA')return el.value
-    if(el.tagName==='SELECT')return el.value
-    return null
-}
-function sVal(el,val){
-    if(el.tagName==='INPUT'){
-        if(el.type==='file'){if(val==null||val==='')el.value='';return}
-        if(el.type==='radio'){el.checked=Array.isArray(val)?val.map(String).includes(String(el.value||'on')):String(el.value||'on')===String(val);return}
-        if(el.type==='checkbox'){el.checked=Array.isArray(val)?val.map(String).includes(String(el.value||'on')):typeof val==='boolean'?val:val==null?false:String(el.value||'on')===String(val);return}
-        el.value=val
-        if(el.type==='range')rangeUpdate(el)
-        return
-    }
-    if(el.tagName==='TEXTAREA'){el.value=val;return}
-    if(el.tagName==='SELECT'){el.value=val;return}
-    if(typeof el.setData==='function'){el.setData(val);return}
-}
-function formEditor(el){
-    const tm=typeof globalThis!=='undefined'?globalThis.tinymce:null
-    if(!tm)return null
-    if(el.id&&typeof tm.get==='function'){
-        const ed=tm.get(el.id)
-        if(ed)return ed
-    }
-    const editors=tm.editors||tm.EditorManager?.editors||[]
-    const list=Array.isArray(editors)?editors:Object.values(editors)
-    return list.find(ed=>{
-        const target=typeof ed?.getElement==='function'?ed.getElement():ed?.targetElm
-        return target===el||(el.id&&ed?.id===el.id)
-    })||null
-}
-function formEditorVal(el){
-    const ed=formEditor(el)
-    return ed&&typeof ed.getContent==='function'?ed.getContent():undefined
-}
-function formControlVal(el){
-    if(typeof el.getData==='function'){
-        const val=el.getData()
-        if(val!==undefined)return val
-    }
-    if(typeof el._uiggValue==='function'){
-        const val=el._uiggValue()
-        if(val!==undefined)return val
-    }
-    return formEditorVal(el)
-}
-function formIgnoreField(el){
-    if(el.closest?.('.tox,.tox-tinymce,.tox-tinymce-aux'))return true
-    const name=el.getAttribute('name')||''
-    if(!/^mce_\d+$/.test(name))return false
-    const tm=typeof globalThis!=='undefined'?globalThis.tinymce:null
-    const ed=tm&&typeof tm.get==='function'?tm.get(name):null
-    if(!ed)return false
-    return el.tagName==='TEXTAREA'||el.type==='hidden'||el.hidden||el.getAttribute('aria-hidden')==='true'||el.style?.display==='none'
-}
+// Form
+const formHooks = []
 function formCollect(form){
-    const data={}, groups={}
-    form.querySelectorAll('input[name],textarea[name],select[name]').forEach(el=>{
-        const name=el.name;if(!name)return
-        if(formIgnoreField(el))return
-        const customVal=formControlVal(el)
-        if(customVal!==undefined){data[name]=customVal;return}
-        const val=gVal(el)
-        if(el.type==='radio'){if(val!==null)data[name]=val;return}
-        if(el.type==='checkbox'){(groups[name]||(groups[name]=[])).push(val);return}
-        data[name]=val
+    const data = {}, fd = new FormData(form), ignored = new Set()
+    form.querySelectorAll('[name]').forEach(el => {
+        if(formHooks.some(h => h.ignore?.(el))) ignored.add(el.getAttribute('name'))
     })
-    Object.entries(groups).forEach(([k,v])=>data[k]=v.filter(Boolean))
-    form.querySelectorAll('images[name]').forEach(el=>{
-        data[el.getAttribute('name')]=el.getData()
+    const cb = new Set(), file = new Set(), num = new Set()
+    form.querySelectorAll('input[name]:enabled').forEach(el => {
+        const name = el.name
+        if(ignored.has(name)) return
+        if(el.type === 'checkbox') cb.add(name)
+        else if(el.type === 'file') file.add(name)
+        else if(el.type === 'number' || el.type === 'range') num.add(name)
     })
-    form.querySelectorAll('[name]').forEach(el=>{
-        const n=el.getAttribute('name')
-        if(formIgnoreField(el))return
-        if(n in data)return
-        const customVal=formControlVal(el)
-        if(customVal!==undefined)data[n]=customVal
+    cb.forEach(name => data[name] = fd.getAll(name).filter(Boolean))
+    file.forEach(name => {
+        const v = fd.get(name)
+        data[name] = v && v.name ? v : null
+    })
+    const dup = new Set()
+    for(const [name, value] of fd.entries()){
+        if(ignored.has(name) || cb.has(name) || file.has(name)) continue
+        if(Object.hasOwn(data, name)) dup.add(name)
+        data[name] = num.has(name) && value !== '' ? Number(value) : value
+    }
+    dup.forEach(name => data[name] = fd.getAll(name).map(v => num.has(name) && v !== '' ? Number(v) : v))
+    form.querySelectorAll('select[name]:enabled').forEach(el => {
+        const name = el.name
+        if(!ignored.has(name) && !(name in data)) data[name] = el.value
+    })
+    form.querySelectorAll('[name]').forEach(el => {
+        const name = el.getAttribute('name')
+        if(ignored.has(name)) return
+        let val = typeof el.getData === 'function' ? el.getData() : undefined
+        if(val === undefined) for(const h of formHooks){ val = h.get?.(el); if(val !== undefined) break }
+        if(val !== undefined) data[name] = val
     })
     return data
 }
-function formSet(form,data){
-    Object.entries(data).forEach(([name,val])=>{
-        const els=form.querySelectorAll(`[name="${name}"]`)
-        if(!els.length)return
-        els.forEach(el => sVal(el,val))
+function formSet(form, data){
+    const setNative = (el, val) => {
+        if(el.tagName === 'INPUT'){
+            if(el.type === 'file'){if(val == null || val === '') el.value = ''; return}
+            if(el.type === 'radio'){el.checked = Array.isArray(val) ? val.map(String).includes(el.value || 'on') : (el.value || 'on') === String(val); return}
+            if(el.type === 'checkbox'){el.checked = Array.isArray(val) ? val.map(String).includes(el.value || 'on') : typeof val === 'boolean' ? val : val == null ? false : (el.value || 'on') === String(val); return}
+            el.value = val
+            if(el.type === 'range') rangeUpdate(el)
+            return
+        }
+        if(el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') el.value = val
+    }
+    Object.entries(data).forEach(([name, val]) => {
+        form.querySelectorAll(`[name="${name}"]`).forEach(el => {
+            if(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') setNative(el, val)
+            else if(typeof el.setData === 'function') el.setData(val)
+        })
     })
 }
 function formReset(form){
-    form.querySelectorAll('input[name],textarea[name]').forEach(el=>{
-        if(el.type==='checkbox'||el.type==='radio'){el.checked=el.defaultChecked;return}
-        if(el.type==='file'){el.value='';return}
-        el.value=el.defaultValue||(el.type==='color'?'#000000':(el.type==='range'?String((parseFloat(el.min||0)+parseFloat(el.max||100))/2):''))
-        if(el.type==='range')rangeUpdate(el)
-    })
-    form.querySelectorAll('select[name]').forEach(el=>{el.selectedIndex=0})
-    form.querySelectorAll('choice[name]').forEach(el=>{
-        const first=el.querySelector('choice-list a')
-        if(first){const topA=el.querySelector(':scope>a');topA.innerHTML=first.innerHTML}
-    })
-    form.querySelectorAll('o.toggle.active,o.checkbox.active,o.checkbox-done.active,o.radio.active,o.radio-done.active').forEach(el=>el.classList.remove('active'))
-    form.querySelectorAll('scaler').forEach(el=>{
-        const inp=el.querySelector('input[name]');if(inp)inp.value=inp.getAttribute('min')||'0'
-    })
-    form.querySelectorAll('images[name]').forEach(el=>{if(typeof el.reset==='function')el.reset()})
-    form.querySelectorAll('item.error').forEach(el=>el.classList.remove('error'))
+    HTMLFormElement.prototype.reset.call(form)
+    form.querySelectorAll('[name], scaler, o').forEach(el => el.reset?.())
+    form.querySelectorAll('input[type=range]').forEach(rangeUpdate)
+    form.querySelectorAll('item.error').forEach(el => el.classList.remove('error'))
 }
 function formValidate(form){
     form.querySelectorAll('item.error').forEach(el=>el.classList.remove('error'))
@@ -1542,7 +1518,7 @@ function formValidate(form){
         })
     }
     form.querySelectorAll('.parent[required]').forEach(parent=>{
-        const hasActive=parent.querySelector(':scope>o.radio.active,:scope>o.radio-done.active,:scope>o.checkbox.active,:scope>o.checkbox-done.active')
+        const hasActive=parent.querySelector(':scope>o.radio.active,:scope>o.radio-done.active,:scope>o.checkbox.active,:scope>o.checkbox-done.active,:scope>o.checkbox-cancel.active')
         if(!hasActive){allValid=false;const item=parent.closest('item');if(item)item.classList.add('error')}
     })
     return allValid
@@ -1556,6 +1532,7 @@ function formController(form){
         reset:()=>formReset(form),
         validate:()=>formValidate(form),
         async submit(fn){
+            if(typeof fn!=='function'){HTMLFormElement.prototype.submit.call(form);return}
             if(!formValidate(form)){const first=form.querySelector('item.error input,item.error select,item.error textarea');if(first)first.focus();return false}
             const btns=getBtns()
             btns.forEach(b=>b.disabled=true)
@@ -1606,6 +1583,189 @@ function initForm(root = document){
     })
 }
 
+// Render
+const _bind = (str, data) => str.replace(/\{\{|\}\}|\{\s*([\w$-]+)\s*\}/g, (m, key) => {
+    if(m === '{{') return '{'
+    if(m === '}}') return '}'
+    const v = data != null && Object.hasOwn(data, key) ? data[key] : ''
+    return v == null ? '' : String(v)
+})
+function _renderNode(node, data){
+    if(node.nodeType === 3){ node.nodeValue = _bind(node.nodeValue, data); return }
+    if(node.nodeType !== 1) return
+    if(node.tagName === 'EACH'){
+        const from = node.getAttribute('from')
+        const list = from && data != null && Object.hasOwn(data, from) ? data[from] : null
+        const as = node.getAttribute('as'), tpl = [...node.childNodes], frag = document.createDocumentFragment()
+        ;(Array.isArray(list) ? list : []).forEach(item => {
+            const part = document.createDocumentFragment()
+            tpl.forEach(n => part.append(n.cloneNode(true)))
+            ;[...part.childNodes].forEach(n => _renderNode(n, as ? {[as]: item} : item))
+            frag.append(part)
+        })
+        node.replaceWith(frag)
+        return
+    }
+    for(const a of node.attributes) a.value = _bind(a.value, data)
+    if(node.tagName === 'SCRIPT' || node.tagName === 'STYLE' || node.tagName === 'TEMPLATE') return
+    ;[...node.childNodes].forEach(n => _renderNode(n, data))
+}
+const render = (template, data = {}, target) => {
+    let frag
+    if(typeof template === 'string'){
+        const source = template.trim()
+        if(source.includes('<') || source.includes('{')){
+            _tpl.innerHTML = template
+            frag = _tpl.content.cloneNode(true)
+        } else {
+            let el = null
+            try{ el = $(source) }catch{}
+            frag = (el?.content || el)?.cloneNode(true)
+        }
+    } else frag = (template?.content || template)?.cloneNode(true)
+    if(!frag) return document.createDocumentFragment()
+    if(frag.nodeType !== 11){ const wrap = document.createDocumentFragment(); wrap.append(frag); frag = wrap }
+    ;[...frag.childNodes].forEach(n => _renderNode(n, data))
+    if(target != null){
+        target = normalizeRoot(target)
+        target?.replaceChildren(frag)
+        return target
+    }
+    return frag
+}
+
+// Zoom
+const zoomTpl = `<swiper class="zoom anime-fade-in" loop><swiper-wrapper><each from="imgs" as="src"><swiper-slide><img contain src="{src}"></swiper-slide></each></swiper-wrapper><swiper-arrow></swiper-arrow><i class="ico ico-close" ignore></i><span>{index} / {total}</span></swiper>`
+function zoom(list, i = 0){
+    list = (Array.isArray(list) ? list : [list]).filter(Boolean)
+    if(!list.length) return
+    i = Math.max(0, Math.min(list.length - 1, i))
+    const viewer = render(zoomTpl, {imgs: list, index: i + 1, total: list.length}).firstElementChild
+    document.body.append(viewer)
+    initCustomElements(viewer)
+    const cnt = viewer.querySelector('span')
+    const close = () => { document.removeEventListener('keydown', onKey); viewer.remove() }
+    const onKey = e => {
+        if(e.key === 'Escape') close()
+        else if(e.key === 'ArrowLeft') viewer.prev()
+        else if(e.key === 'ArrowRight') viewer.next()
+    }
+    viewer.addEventListener('slide', e => cnt.textContent = `${e.detail.idx + 1} / ${list.length}`)
+    viewer.slideTo(i, false)
+    viewer.querySelector('.ico-close').onclick = close
+    document.addEventListener('keydown', onKey)
+}
+document.addEventListener('click', e => {
+    if(e.target.closest?.('.zoom')) return
+    const el = e.target.closest?.('[zoom]')
+    if(!el) return
+    const val = el.getAttribute('zoom').trim(), src = el.getAttribute('src')
+    if(val){ e.preventDefault(); return zoom(val) }
+    if(src){ e.preventDefault(); return zoom(src) }
+    const imgs = [...el.querySelectorAll('img')].filter(img => img.getAttribute('src'))
+    if(!imgs.length) return
+    e.preventDefault()
+    zoom(imgs.map(img => img.getAttribute('src')), imgs.indexOf(e.target.closest('img')))
+})
+
+// Format
+const moneyFormats = new Map()
+const money = (n, digits = 2, compact = false) => {
+    if(n == null || n === '') return '--'
+    n = Number(n)
+    if(!Number.isFinite(n)) return '--'
+    digits = Math.max(0, Math.min(20, Number(digits) || 0))
+    const key = `${digits}|${compact}`
+    let fmt = moneyFormats.get(key)
+    if(!fmt) moneyFormats.set(key, fmt = compact ? new Intl.NumberFormat('en-US', {notation: 'compact', maximumFractionDigits: digits}) : new Intl.NumberFormat(undefined, {minimumFractionDigits: digits, maximumFractionDigits: digits}))
+    return fmt.format(n)
+}
+const toDate = v => {
+    if(v instanceof Date) return v
+    if(v == null || v === '') return new Date(NaN)
+    if(typeof v === 'string' && /^\d+$/.test(v)) v = Number(v)
+    if(typeof v === 'number') return new Date(Math.abs(v) < 1e11 ? v * 1000 : v)
+    return new Date(v)
+}
+const relativeFmt = new Intl.RelativeTimeFormat(undefined, {numeric: 'auto'})
+const date = (v, format = 'YYYY-MM-DD HH:mm') => {
+    const d = toDate(v)
+    if(!d || Number.isNaN(d.getTime())) return '--'
+    if(format === 'relative'){
+        const s = (d - Date.now()) / 1000, a = Math.abs(s)
+        if(a < 60) return isZH ? '刚刚' : 'now'
+        const [u, unit] = [[31536000, 'year'], [2592000, 'month'], [86400, 'day'], [3600, 'hour'], [60, 'minute']].find(([u]) => a >= u)
+        return relativeFmt.format(Math.round(s / u), unit)
+    }
+    const p = n => String(n).padStart(2, '0')
+    return format.replace(/YYYY|MM|DD|HH|mm|ss/g, t => ({YYYY: d.getFullYear(), MM: p(d.getMonth() + 1), DD: p(d.getDate()), HH: p(d.getHours()), mm: p(d.getMinutes()), ss: p(d.getSeconds())}[t]))
+}
+
+// Request
+class RequestError extends Error {
+    constructor(message, type, extra = {}){
+        super(message)
+        this.name = 'RequestError'
+        this.type = type
+        Object.assign(this, extra)
+    }
+}
+const request = async (url, options = {}) => {
+    const {timeout = 10000, json, signal, ...init} = options
+    const ac = new AbortController()
+    let timedOut = false
+    const timer = timeout > 0 ? setTimeout(() => {timedOut = true; ac.abort()}, timeout) : 0
+    const onAbort = () => ac.abort()
+    if(signal){
+        if(signal.aborted) ac.abort()
+        else signal.addEventListener('abort', onAbort, {once: true})
+    }
+    try{
+        const res = await fetch(url, {...init, signal: ac.signal})
+        if(!res.ok){
+            const data = await res.text().catch(() => '')
+            throw new RequestError(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`, 'http', {status: res.status, response: res, data})
+        }
+        const text = await res.text()
+        if(!(json ?? /json/i.test(res.headers.get('content-type') || ''))) return text
+        if(!text) return null
+        try{ return JSON.parse(text) }
+        catch(cause){ throw new RequestError('Invalid JSON', 'parse', {response: res, cause}) }
+    }catch(err){
+        if(err instanceof RequestError) throw err
+        if(err?.name === 'AbortError' || signal?.aborted || timedOut){
+            const isTimeout = timedOut && !signal?.aborted
+            throw new RequestError(isTimeout ? `Request timeout (${timeout}ms)` : 'Request aborted', isTimeout ? 'timeout' : 'abort', {cause: err})
+        }
+        throw new RequestError(err?.message || 'Network error', 'network', {cause: err})
+    }finally{
+        clearTimeout(timer)
+        signal?.removeEventListener('abort', onAbort)
+    }
+}
+
+// Poll
+const poll = (fn, {interval = 3000, backoff = 1.5, max = 30000, immediate = true, signal} = {}) => {
+    let delay = interval, timer = 0, stopped = false, running = false
+    const stop = () => {stopped = true; clearTimeout(timer); document.removeEventListener('visibilitychange', onVis); signal?.removeEventListener('abort', stop)}
+    const schedule = () => {clearTimeout(timer); if(!stopped && !document.hidden) timer = setTimeout(run, delay)}
+    const run = async () => {
+        if(stopped || running) return
+        running = true
+        try{
+            if(await fn() === false) return stop()
+            delay = interval
+        }catch{ delay = Math.min(max, delay * backoff) }
+        finally{ running = false; schedule() }
+    }
+    const onVis = () => document.hidden ? clearTimeout(timer) : run()
+    document.addEventListener('visibilitychange', onVis)
+    signal?.addEventListener('abort', stop, {once: true})
+    if(signal?.aborted) stop()
+    else immediate ? run() : schedule()
+    return stop
+}
+
 // ============ Uigg Manager ============
 const ready = (fn) => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn()
 
@@ -1625,71 +1785,76 @@ const Uigg = {
         }
         return mounted
     },
-    tip, alert: alertFn, confirm: confirmFn, prompt: promptFn, notify, notifyRemove, countdown(date){countdownFn(date)}, disable, mobile, touch, alone, state, setCookie, getCookie, isMobileView, $, $$, _, ready, initCopy, form: formController, images: initImages, Images, lang: (key) => _langData ? (langRead(key, _langData) || key) : key, langReady: () => _langLoad || Promise.resolve(), langLoad: (root) => langLoad(root),
+    tip, alert: alertFn, confirm: confirmFn, prompt: promptFn, notify, notifyRemove, mobile, touch, alone, state, render, request, poll, zoom, money, date, setCookie, getCookie, storage, isMobileView, $, $$, _, escapeHTML, ready, initCopy, form: formController, formHooks, images: initImages, Images, lang: (key) => _langData ? (langRead(key, _langData) || key) : key, langReady: () => _langLoad || Promise.resolve(), langLoad: (root) => langLoad(root),
 }
 
 // ============ Include ============
 ;(function(){
     if (typeof window === 'undefined') return
     const pending = new Set()
-    let resolved = false
-    window.includesReady = new Promise(resolve => {
-        window.includesResolve = () => {
-            if (resolved) return
-            resolved = true
-            resolve()
-        }
-    })
+    const ac = new AbortController()
+    window.includesReady = new Promise(resolve => {window.includesResolve = resolve})
     const activateScripts = (container) => {
         container.querySelectorAll('script').forEach(old => {
-            const s = document.createElement('script');[...old.attributes].forEach(a => s.setAttribute(a.name, a.value))
+            const s = document.createElement('script')
+            ;[...old.attributes].forEach(a => a.name !== 'nonce' && s.setAttribute(a.name, a.value))
+            if (old.nonce) s.nonce = old.nonce
             if (!s.src) s.textContent = old.textContent
             old.replaceWith(s)
         })
     }
-    const checkAll = () => {if (pending.size === 0) window.includesResolve()}
+    const checkAll = () => {if (!pending.size) window.includesResolve()}
+    const pickPart = (html, part) => {
+        const key = part.trim()
+        if (!key) return html
+        const doc = new DOMParser().parseFromString(html, 'text/html')
+        const nodes = key[0] === '#'
+            ? [doc.getElementById(key.slice(1))].filter(Boolean)
+            : [...(key[0] === '.' ? doc.getElementsByClassName(key.slice(1)) : doc.getElementsByTagName(key))]
+        if (!nodes.length) throw new Error('include part not found: ' + part)
+        return nodes.map(node => node.outerHTML).join('')
+    }
     const loadInclude = (el) => {
-      if (el._uiggInclude) return
-      el._uiggInclude = true
-      const url = el.getAttribute('src')
-      if (!url) return
-      const p = fetch(url)
-            .then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.text() })
+        if (el._uiggInclude) return
+        el._uiggInclude = true
+        const url = el.getAttribute('src')
+        if (!url) return
+        const part = el.getAttribute('part')
+        const p = fetch(url, {signal: ac.signal})
+            .then(r => {if (!r.ok) throw new Error(url + ' ' + r.status); return r.text()})
             .then(html => {
-            el.innerHTML = html
-            activateScripts(el)
-            if (window.Uigg?.mount) window.Uigg.mount(el)
-            window.Uigg?.langLoad?.(el)
-            el.querySelectorAll('include').forEach(loadInclude)
+                el.innerHTML = part ? pickPart(html, part) : html
+                activateScripts(el)
+                window.Uigg?.mount?.(el)
+                window.Uigg?.langLoad?.(el)
+                el.querySelectorAll('include').forEach(loadInclude)
             })
-        .catch(e => console.error('include error:', url, e))
-        .finally(() => { pending.delete(p); checkAll() })
-      pending.add(p)
+            .catch(e => {if (e?.name !== 'AbortError') console.error('include error:', url, e)})
+            .finally(() => {pending.delete(p); checkAll()})
+        pending.add(p)
     }
     const scan = (root = document) => {
         root.querySelectorAll?.('include').forEach(loadInclude)
         if (root.matches?.('include')) loadInclude(root)
     }
     scan(document)
-    new MutationObserver(muts => {muts.forEach(m => m.addedNodes.forEach(n => {if (n.nodeType === 1) scan(n)}))}).observe(document.documentElement, { childList: true, subtree: true })
-    queueMicrotask(() => queueMicrotask(() => { if (pending.size === 0) window.includesResolve() }))
+    const observer = new MutationObserver(muts => {muts.forEach(m => m.addedNodes.forEach(n => {if (n.nodeType === 1) scan(n)}))})
+    observer.observe(document.documentElement, {childList: true, subtree: true})
+    window.addEventListener('pagehide', e => {if (!e.persisted) {observer.disconnect(); ac.abort()}})
+    queueMicrotask(() => queueMicrotask(checkAll))
 })()
 
 // Start lang fetch as early as possible: text must land before other modules
-// (typing / marquee effects read textContent at init) build on top of the DOM
 initLang()
 
 // Auto-init on DOM ready
 ready(() => Uigg.init())
 
-// Attach to window for <script> tag usage
-if(typeof window !== 'undefined'){
-    window.Uigg = Uigg
-    for(const [k,v] of [['mount', root => Uigg.mount(root)],['state',state],['tip',tip],['notify',notify],['touch',touch],['alone',alone],['lang',Uigg.lang],['langReady',Uigg.langReady],['langLoad',Uigg.langLoad],['form',formController],['images',initImages],['Images',Images],['disable',disable],['mobile',mobile],['setCookie',setCookie],['getCookie',getCookie],['countdown',countdownFn],['ready',ready],['initLang',initLang],['initStack',initStack]]) window[k] = v
-    // External scripts should use Uigg.$(), Uigg.$$() and Uigg._() instead.
-}
+// uigg.js must be loaded with <script type="module">; this bridge exposes legacy globals for inline/classic scripts
+const mount = root => Uigg.mount(root), lang = Uigg.lang, langReady = Uigg.langReady
+const globals = {mount, state, render, request, poll, zoom, money, date, tip, notify, touch, alone, lang, langReady, langLoad, form: formController, images: initImages, Images, mobile, setCookie, getCookie, storage, ready, initLang, initStack}
+if(typeof window !== 'undefined') Object.assign(window, {Uigg}, globals)
 
-// ES module exports (works with import when type="module")
 export {Uigg, Load, Music, Name, Nav, Tab, Pop, Menu, Scaler, Choice, Progress, Drop, Rate, Hop, Fold, Crumb, Notice, Swiper}
-export {Images, state, initCustomElements, initPage, initLang, langLoad, initFullscreen, initAudio, initSmooth, initReturn, initTop, initPopLinks, initToggle, initAutoTextarea, initImages, initRandom, initClue, initStack, initCopy, initNotifyClose, initRange, initDrag, initForm}
+export {Images, state, render, request, poll, zoom, money, date, tip, notify, touch, alone, mount, lang, langReady, mobile, setCookie, getCookie, storage, ready, formController as form, initImages as images, initCustomElements, initPage, initLang, langLoad, initFullscreen, initAudio, initSmooth, initReturn, initTop, initPopLinks, initToggle, initAutoTextarea, initImages, initRandom, initClue, initStack, initCopy, initNotifyClose, initRange, initDrag, initForm}
 export default Uigg

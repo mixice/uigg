@@ -291,7 +291,7 @@ tab-list {border-bottom: 1px var(--light) solid;
 
 @media(max-width:640px){
 	tab-list {
-		li a {line-height: .6rem;font-size: .2rem;border-bottom: .03rem white solid;}
+		li a {line-height: .8rem;font-size: .2rem;border-bottom: .03rem white solid;}
 	}
 }
 

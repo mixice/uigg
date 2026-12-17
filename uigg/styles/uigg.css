@@ -1,5 +1,5 @@
 /*
- * uigg 3.1 (build 20260629)
+ * uigg 3.2.0 (build 20261217)
  * Project: https://ui.gg
  * Author: https://www.mixice.com
  * Github: https://github.com/mixice/uigg
@@ -19,21 +19,22 @@ button, input, select, textarea, optgroup, time, mark, audio, video, marquee, im
 menu, menu-cont, menu-group, menu-list, name, name-logo, name-search,
 tab, tab-list, tab-cont, tab-group, drop, drop-cont, drop-list, choice, choice-list,
 chat, chat-title, chat-sider, chat-cont, chat-list, chat-message, chat-tool, chat-control, chat-tip,
-pop, pop-main, pop-title, pop-cont, pop-solve, pop-choice, pop-sider,
+pop, pop-main, pop-title, pop-cont, pop-solve,
 swiper, swiper-wrapper, swiper-slide, swiper-arrow, swiper-prev, swiper-next, swiper-dot,
-alert, alert-main, alert-cont, alert-solve, hop, hop-cont, fold, fold-group, fold-title, fold-cont,
-countdown, tip, page, music, space, rate, scaler, notify, notify-cont, load, empty, error, done,
+dialog, dialog-cont, dialog-solve, hop, hop-cont, fold, fold-group, fold-title, fold-cont,
+tip, page, music, space, rate, scaler, notify, notify-cont, load, empty, error, done,
 step, crumb, reminder, n, notice) {margin: 0;padding: 0;border: 0;outline: 0;background: transparent center no-repeat;background-size: contain;box-sizing: border-box;font-family: uigg;border-color: var(--eee);border-style: solid;-webkit-tap-highlight-color: transparent;border-radius: 0;}
 :where(article, aside, details, figcaption, figure, footer, header, hgroup, main, nav, section, summary,
 menu, menu-cont, menu-group, menu-list, name, name-logo, name-search, tab, tab-list, tab-cont, tab-group,
 drop, drop-cont, drop-list, choice, choice-list, chat, chat-title, chat-sider, chat-cont, chat-list, chat-message, chat-tool, chat-control, chat-tip,
-pop, pop-main, pop-title, pop-cont, pop-solve, pop-choice, pop-sider, alert, alert-main, alert-cont, alert-solve,
+pop, pop-main, pop-title, pop-cont, pop-solve, dialog-cont, dialog-solve,
 swiper, swiper-wrapper, swiper-slide, swiper-arrow, swiper-prev, swiper-next, swiper-dot,
-hop, hop-cont, fold, fold-group, fold-title, fold-cont, countdown, tip, page, music, space, rate, scaler, notify, empty,
+hop, hop-cont, fold, fold-group, fold-title, fold-cont, tip, page, music, space, rate, scaler, notify, empty,
 error, done,
 step, crumb, reminder, n, notice, item, cont, alia, hint, images, add) {display: block;}
 .transition,.btn,a {transition-duration: .3s;}
 html,body {height: 100%;}
+html:root {font-size: clamp(50px, calc(100vw / 6.4), 100px) !important;}
 include {display: contents;}
 :where(html, body, .avatar, .upload-group, swiper-slide) {background-size: cover;}
 :where(html, body, input, select, textarea, button) {font-size: 14px;}
@@ -53,7 +54,7 @@ include {display: contents;}
 ::-webkit-scrollbar-thumb {background-color: var(--000-1);}
 
 @media(max-width:640px){
-	:where(html, body, input, select, textarea, button) {font-size: .18rem;}
+	:where(body, input, select, textarea, button) {font-size: .18rem;}
 	::-webkit-scrollbar {width: .03rem;}
     body::-webkit-scrollbar {width: 0;}
 }
@@ -373,7 +374,8 @@ canvas {user-select: none;}
 }
 
 /* top */
-.top {opacity: 0;z-index: 1;
+@keyframes top-show {from {opacity: 0;} to {opacity: 1;}}
+.top {z-index: 1;animation: top-show linear both;animation-timeline: scroll(root);animation-range: 100vh calc(100vh + 1px);
     &.btn {position: fixed;right: 0;bottom: 0;margin: 30px;width: 50px;font-size: 24px;font-weight: normal;padding: 0;
         &:hover {transform: translateY(-5px);}
     }
@@ -423,12 +425,8 @@ h6 {font-size: 14px;}
 }
 
 /* pop */
-pop,
-pop > x {width: 100%;height: 100%;left: 0;top: 0;}
-pop {position: fixed;background-color: var(--000-8);z-index: 3;display: none;
-    > x {position: absolute;}
-    &[right] pop-sider {right: 0;}
-    &[top] pop-choice {bottom: auto;top: 0;}
+pop {width: 100%;height: 100%;left: 0;top: 0;position: fixed;max-width: none;max-height: none;overflow: hidden;color: inherit;background-color: var(--000-8);z-index: 3;display: none;align-items: center;justify-content: center;
+    &:popover-open {display: flex;}
     pop-title {background-color: white;border-bottom-width: 1px;overflow: hidden;display: flex;align-items: center;
         h3 {line-height: 50px;padding: 0 20px;min-width: 0;white-space: nowrap;overflow: hidden;text-overflow: ellipsis;font-size: 16px;}
         .ico {line-height: 50px;width: 50px;height: 50px;}
@@ -441,12 +439,18 @@ pop {position: fixed;background-color: var(--000-8);z-index: 3;display: none;
             &:hover {transform: translate(0);}
         }
     }
-    pop-choice,
-    pop-sider {overflow: hidden;position: absolute;z-index: 1;}
-    pop-choice {bottom: 0;width: 100%;}
-    pop-sider {top: 0;width: 300px;height: 100%;display: flex;flex-direction: column;
-        pop-cont {flex: 1;max-height: 100%;}
+    &[left], &[right] {
+        pop-main {position: absolute;top: 0;width: 300px;max-width: none;height: 100%;display: flex;flex-direction: column;
+            pop-cont {flex: 1;max-height: 100%;}
+        }
     }
+    &[left] pop-main {left: 0;}
+    &[right] pop-main {right: 0;}
+    &[top], &[bottom] {
+        pop-main {position: absolute;left: 0;width: 100%;max-width: none;}
+    }
+    &[top] pop-main {top: 0;}
+    &[bottom] pop-main {bottom: 0;}
 }
 
 @media(max-width:640px){
@@ -456,7 +460,9 @@ pop {position: fixed;background-color: var(--000-8);z-index: 3;display: none;
             .ico {line-height: .7rem;width: .7rem;height: .7rem;}
         }
         pop-cont {padding: .2rem;}
-        pop-sider {width: 5rem;}
+        &[left], &[right] {
+            pop-main {width: 5rem;}
+        }
     }
 }
 
@@ -698,10 +704,8 @@ textarea {padding: 10px;line-height: 1.6;min-height: 120px;resize: none;}
 
 
 choice {cursor: pointer;
-    x {position: fixed;width: 100vw;height: 100vh;left: 0;top: 0;display: none;}
     a {padding: 0 10px;width: 100%;height: 50px;display: flex;align-items: center;text-transform: capitalize;}
     &.active {
-        x,
         choice-list {display: block;}
     }
     choice-list {position: absolute;left: 0;top: 100%;background-color: white;box-shadow: 0 3px 6px var(--000-1);width: 100%;z-index: 1;display: none;
@@ -841,7 +845,7 @@ page {
         a {display: block;}
     }
     a,
-    button {background-color: var(--f7);width: 50px;user-select: none;}
+    button {background-color: var(--f7);width: 50px;user-select: none;cursor: pointer;}
     span {padding: 0 10px;}
     input {border-width: 1px;width: 80px;padding: 0;}
     a {
@@ -990,6 +994,7 @@ swiper {display: block;overflow: hidden;position: relative;touch-action: pan-y;h
 [drag] {list-style: none;touch-action: none;user-select: none;
     li {cursor: move;}
 }
+[drag]:not([drag=""]) li {cursor: default;}
 
 @media(max-width:640px){
     .drag-float {box-shadow: 0 .05rem .1rem var(--000-1);}
@@ -1058,9 +1063,6 @@ scaler {display: flex;
     li:not(:last-child) {border-bottom-width: 1px;}
 }
 
-/* countdown */
-countdown s {text-decoration: none;}
-
 /* music */
 music {
     &:after {content: '\e98c';}
@@ -1083,15 +1085,12 @@ music {
 
 /* drop */
 drop {width: 100%;height: 50px;line-height: 50px;position: relative;background-color: var(--f7);
-    x {position: fixed;width: 100vw;height: 100vh;top: 0;left: 0;}
     i.ico {position: absolute;top: 0;right: 0;line-height: 50px;width: 50px;color: var(--color);}
     > i.ico {transform: rotate(90deg);}
     ul {overflow: visible;}
     li {position: relative;
         &:not(:last-child) {border-bottom-width: 1px;}
-        drop-list {right: -100%;top: 0;left: auto;
-            x {display: none;}
-        }
+        drop-list {right: -100%;top: 0;left: auto;}
         &:hover {
             > a {color: white;background-color: var(--color);}
             > drop-list {display: block;}
@@ -1106,6 +1105,8 @@ drop {width: 100%;height: 50px;line-height: 50px;position: relative;background-c
 }
 drop-cont {width: 100%;height: 100%;overflow: hidden;position: relative;}
 drop-list {display: none;position: absolute;top: 50px;left: 0;background-color: white;width: 100%;box-shadow: 0 3px 6px var(--000-1);}
+drop-list:popover-open {display: block;}
+drop-list[popover] {position: fixed;inset: auto;margin: 0;top: anchor(bottom);left: anchor(left);width: anchor-size(width);overflow: visible;color: inherit;}
 
 @media(max-width:640px){
     drop {height: .7rem;line-height: .7rem;
@@ -1184,7 +1185,6 @@ done {color: var(--green);}
 
 /* hop */
 hop {position: relative;
-    x {width: 100%;height: 100vh;position: fixed;top: 0;left: 0;display: none;}
     a {height: 50px;line-height: 50px;display: block;text-align: center;user-select: none;}
     &[right] hop-cont {right: 0;}
     hop-cont {position: absolute;box-shadow: 0 3px 6px var(--000-1);border-radius: 5px;display: none;
@@ -1194,6 +1194,10 @@ hop {position: relative;
             &:hover {background-color: var(--color);color: white;}
         }
     }
+    hop-cont[popover] {position: fixed;inset: auto;margin: 0;top: anchor(bottom);left: anchor(left);overflow: visible;color: inherit;}
+    hop-cont:popover-open {display: block;}
+    &[bottom] hop-cont[popover] {top: auto;bottom: anchor(top);}
+    &[right] hop-cont[popover] {left: auto;right: anchor(right);}
 }
 
 @media(max-width:640px){
@@ -1382,23 +1386,37 @@ article {
 }
 
 /* alert */
-alert {position: fixed;width: 100%;height: 100%;top:0;left: 0;z-index: 3;background-color: var(--000-2);
-    alert-main {max-width: 500px;width: 90%;background-color: white;border-radius: 10px;margin: 100px auto;padding: 20px;
-        input {border: 1px var(--eee) solid;text-align: center;margin-bottom: 20px;}
-        alert-cont {padding: 30px 20px;text-align: center;}
-        alert-solve {display: flex;align-items: center;justify-content: center;
-            .btn {margin: 10px;min-width: 100px;}
-        }
+dialog {position: fixed;width: 90%;max-width: 500px;height: fit-content;max-height: calc(100% - 200px);margin: 100px auto;padding: 20px;overflow: auto;color: inherit;background-color: white;border-radius: 10px;
+    &::backdrop {background-color: var(--000-2);}
+    input {border: 1px var(--eee) solid;text-align: center;margin-bottom: 20px;}
+    dialog-cont {padding: 30px 20px;text-align: center;}
+    dialog-solve {display: flex;align-items: center;justify-content: center;
+        .btn {margin: 10px;min-width: 100px;}
     }
 }
+html:has(dialog[open]) {overflow: hidden;}
 
 @media(max-width:640px){
-    alert {
-        alert-main {border-radius: .2rem;margin: 1rem auto;padding: .2rem;
-            input {margin-bottom: .2rem;}
-            alert-cont {padding: .3rem .2rem;}
-            alert-solve .btn {margin: .1rem;min-width: 1.2rem;font-size: .18rem;height: .6rem;}
-        }
+dialog {border-radius: .2rem;margin: 1rem auto;padding: .2rem;max-height: calc(100% - 2rem);
+    input {margin-bottom: .2rem;}
+    dialog-cont {padding: .3rem .2rem;}
+    dialog-solve .btn {margin: .1rem;min-width: 1.2rem;font-size: .18rem;height: .6rem;}
+}
+}
+
+/* zoom */
+[zoom] {cursor: pointer;}
+html:has(swiper.zoom) {overflow: hidden;}
+swiper.zoom {position: fixed;inset: 0;z-index: 9999;width: 100%;height: 100%;max-height: none;overflow: hidden;background-color: var(--000-9);color: white;
+    swiper-prev.ico, swiper-next.ico {color: white;}
+    .ico-close {position: absolute;top: 0;right: 0;width: 50px;height: 50px;display: flex;align-items: center;cursor: pointer;background-color: var(--000-3);}
+    span {position: absolute;bottom: 20px;left: 50%;transform: translateX(-50%);z-index: 2;background-color: var(--000-3);padding: 5px 10px;border-radius: 100px;}
+    &:has(swiper-slide:only-child) swiper-arrow {display: none;}
+}
+@media(max-width:640px){
+    swiper.zoom {
+        .ico-close {padding: .2rem;width: .7rem;height: .7rem;font-size: .36rem;}
+        span {bottom: .1rem;padding: .1rem .2rem;border-radius: 1rem;}
     }
 }
 
