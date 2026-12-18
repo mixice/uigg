@@ -114,14 +114,12 @@ ready(() => {
         chatCont && (chatCont.style.display = 'none')
     })
     document.addEventListener('click', e => {
-        if(e.target.matches?.('chat aside img:not(.emot)')){
-            const imgSrc = e.target.getAttribute('src')
-            const pop = _('pop')
-            pop.className = 'anime-fade-in center'
-            pop.innerHTML = `<img src="${imgSrc}">`
-            $('chat')?.appendChild(pop)
-        }
-        if(e.target.closest('chat pop')){e.target.closest('chat pop').remove()}
+        const img = e.target.closest?.('chat aside img:not(.emot)')
+        if(!img) return
+        const imgs = $$('chat aside img:not(.emot)').filter(el => el.getAttribute('src'))
+        if(!imgs.length) return
+        e.preventDefault()
+        Uigg.zoom(imgs.map(el => el.getAttribute('src')), imgs.indexOf(img))
     })
     $$('chat-list li').forEach(li => {
         li.addEventListener('click', () => {

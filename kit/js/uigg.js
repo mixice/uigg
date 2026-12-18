@@ -1635,7 +1635,7 @@ const render = (template, data = {}, target) => {
 }
 
 // Zoom
-const zoomTpl = `<swiper class="zoom anime-fade-in" loop><swiper-wrapper><each from="imgs" as="src"><swiper-slide><img contain src="{src}"></swiper-slide></each></swiper-wrapper><swiper-arrow></swiper-arrow><i class="ico ico-close" ignore></i><span>{index} / {total}</span></swiper>`
+const zoomTpl = `<swiper class="zoom anime-fade-in"><swiper-wrapper><each from="imgs" as="src"><swiper-slide><img contain src="{src}"></swiper-slide></each></swiper-wrapper><swiper-arrow></swiper-arrow><i class="ico ico-close" ignore></i><span>{index} / {total}</span></swiper>`
 function zoom(list, i = 0){
     list = (Array.isArray(list) ? list : [list]).filter(Boolean)
     if(!list.length) return
