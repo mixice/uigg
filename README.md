@@ -3,9 +3,9 @@
 [![](https://data.jsdelivr.com/v1/package/npm/uigg/badge)](https://www.jsdelivr.com/package/npm/uigg)
 ![npm downloads](https://img.shields.io/npm/dm/uigg)
 
-UIGG is a lightweight, responsive front-end UI framework designed for rapid prototyping. It provides a rich set of CSS components, custom HTML elements, a built-in icon library, and native JavaScript utilities — all out of the box.
+UIGG is a lightweight, responsive front-end UI framework designed for rapid prototyping. It provides a rich set of CSS components, custom HTML elements, a built-in icon library, native JavaScript utilities, a zero-build reactive `bind()` layer with template directives, a hash router, and async fragment includes — all out of the box.
 
-**Official website:** [ui.gg](https://ui.gg/) · **Icon Library:** [uigg ico](https://ui.gg/ico.php) · **Author:** [mixice.com](http://mixice.com/)
+**Official website:** [ui.gg](https://ui.gg/) · **Documentation:** [ui.gg/document](https://ui.gg/document/) · **Icon Library:** [uigg ico](https://ui.gg/ico.php) · **Author:** [mixice.com](http://mixice.com/)
 
 ---
 
@@ -13,7 +13,11 @@ UIGG is a lightweight, responsive front-end UI framework designed for rapid prot
 
 - [Features](#features)
 - [Quick Start](#quick-start)
-- [Project Structure](#project-structure)
+- [Reactive Bind](#reactive-bind)
+- [Router](#router)
+- [Fragment Include](#fragment-include)
+- [Template Render & State](#template-render--state)
+- [AI Quick Reference](#ai-quick-reference)
 - [Responsive Design](#responsive-design)
 - [Components](#components)
 - [Color System](#color-system)
@@ -28,8 +32,14 @@ UIGG is a lightweight, responsive front-end UI framework designed for rapid prot
 ## Features
 
 - **Lightweight & fast** — minimal footprint with maximum utility
-- **No dependencies** — pure vanilla JavaScript, zero external runtime requirements
-- **ES Module native** — supports `import` / `export`, loaded via `type="module"`
+- **No dependencies, zero build** — pure vanilla ES modules; directives are scanned at runtime, no bundler or compiler required
+- **ES Module native** — supports `import` / `export`, loaded via `type="module"`, deployable straight to COS/CDN (`file://` not supported)
+- **Reactive bind** — `bind(root, state)` wraps a plain state object in a Proxy; `{expr}` text interpolation, `if`, `for`, `model` (two-way), `:attr`, `@event` directives with microtask-batched updates
+- **Hash router** — `Uigg.router()` for fragment or full-page navigation: `link` routes with native `href` fallback, extension probing, cache, hooks, `uigg:route` event, loading/error via `state()`
+- **Async fragment includes** — `<include src="part.html" part="#id">` with nested include support and `uigg:include` event
+- **Template render & state** — one-shot `render(template, data, target)` and state helper `state(target, 'load' | 'empty' | 'error' | 'done')`
+- **Declarative form binding & form API** — `model` directive for inputs, plus `form(formEl).getData()/setData()/reset()/validate()`
+- **AI-friendly** — single-page `llms.txt` cheat sheet at the docs site root (`/llms.txt`) covering the entire API
 - **Responsive by default** — rem-based responsive layout with automatic mobile adaptation
 - **Custom semantic elements** — uses intuitive custom HTML tags (`<pop>`, `<tab>`, `<fold>`, `<nav>`, `<menu>`, `<chat>`, etc.)
 - **Rich component library** — 40+ built-in UI components covering forms, navigation, modals, animations, and more
@@ -111,6 +121,152 @@ Design templates are also available: [Adobe XD](https://ui.gg/xd.zip) · [Figma]
 ```
 ---
 
+## Reactive Bind
+
+`bind(root, state)` scans a DOM subtree and binds a plain state object through a reactive Proxy. No build step: directive names are plain HTML attributes, and `{expr}` text is compiled on demand with `new Function`.
+
+```html
+<section id="app">
+    <p>count: <b>{count}</b> / doubled: <b>{count * 2}</b></p>
+    <button class="btn" @click="inc">+1</button>
+    <button class="btn" @click="count++">inline</button>
+
+    <input model.trim="keyword" placeholder="new item">
+    <button class="btn" @click="add">add</button>
+
+    <ul>
+        <li for="(item, i) in list" :data-index="i">
+            <span>{i + 1}. {item}</span>
+            <a class="ico ico-close" @click="del(item)"></a>
+        </li>
+    </ul>
+
+    <p if="count >= 2">shown when count >= 2</p>
+    <button :disabled="busy" @click.prevent="busy = true">lock</button>
+</section>
+
+<script type="module">
+    // uigg.js already loaded: bind is available globally (also exported by name)
+    const s = bind('#app', {
+        count: 0, keyword: '', busy: false,
+        list: ['alpha', 'beta'],
+        inc () { this.count++ },
+        add () { const v = this.keyword.trim(); if (v) { this.list.push(v); this.keyword = '' } },
+        del (item) { const i = this.list.indexOf(item); if (i > -1) this.list.splice(i, 1) }
+    })
+    s.count++          // external writes through the returned Proxy update the DOM
+</script>
+```
+
+### Template syntax
+
+| Syntax | Meaning |
+|--------|---------|
+| `{expr}` | Text interpolation, any JS expression; `{{` / `}}` output literal `{` / `}` |
+| `if="expr"` | Render the element while truthy; falsy removes it and disposes its effects; re-creates from the original template when true again |
+| `for="item in list"` | Repeat the element per array item; index form: `for="(item, i) in list"` |
+| `model="prop"` | Two-way binding for input / textarea / select / checkbox / radio |
+| `:attr="expr"` | Bind an HTML attribute; `null` / `undefined` / `false` removes it, `true` writes an empty attribute |
+| `@event="handler"` | Bind an event handler; supports `.stop` and `.prevent` modifiers |
+
+### Rules & limits
+
+- `state` must be a plain object; nested objects and arrays become reactive automatically. Writes are batched into a microtask.
+- `model` modifiers go on the **attribute name**: `model.trim`, `model.number`, `model.trim.number`. Checkbox binds boolean; radio and select bind string `value` (single value only).
+- `@event` accepts a method reference (`inc`, called with `this` = scope plus the event argument), a call expression (`del(item)`), or a single statement (`count++`). `$event` and `$el` are available in expressions.
+- `:class` / `:style` take a plain string and overwrite the whole attribute; no object/array merging.
+- Dynamic nodes inserted after `bind()` are not scanned: call `bind(el, s)` or `bind(container, s)` again. Already-bound nodes are skipped (first binding wins).
+- `if`, `for`, `model` (and `model.*`) are reserved attribute names. `<script>`, `<style>`, `<template>` are skipped; `<textarea>` and `<select>` children are not interpolated.
+- `for` has no key reuse: any array change rebuilds the whole block, so reserve it for lightweight rows.
+- Expressions are compiled with `new Function` + `with`; a CSP must allow `'unsafe-eval'`. Errors are logged to the console, not thrown.
+- `router` and `<include>` do not call `bind` automatically — call it in a router hook or on `uigg:include` for interactive fragments.
+
+---
+
+## Router
+
+`Uigg.router(options)` adds hash-based routing for whole pages or a shell + content layout.
+
+```html
+<a link="home" href="#home">Home</a>
+<a link="search?q=abc" href="#search?q=abc">Search</a>
+<a href="state.html">Native page link (no link attribute)</a>
+<main class="clause"></main>
+
+<script type="module">
+    const router = Uigg.router({
+        el: '.clause',                 // outlet: body/#app for whole page, or persistent shell container
+        default: 'home',               // used when the hash is empty
+        ext: ['html'],                 // extension probing order; first hit sticks
+        load: 'load',                  // state shown in outlet while fetching (default 'load', '' disables)
+        ignore: '.drop-cont',          // [link] clicks inside this selector are left alone
+        title: s => 'Site - ' + s,     // string prefix, function(titleHash, key, qs, docTitle), or omit
+        before (key, qs) {},           // cleanup before switching
+        hooks: { home (root, params) {} },  // per-route hook after inject + mount; params = URLSearchParams(qs)
+        loader (key, qs) {}            // optional custom fetch override
+    })
+    router.go('search', 'q=' + encodeURIComponent('abc'))
+    router.refresh()
+</script>
+```
+
+- Hash format: `#key?qs`; keys are file names without extension (`home`, `list`, `sub/page`), query stays in the hash and is not sent to the file.
+- Targets may be HTML fragments or full documents: only `<body>` content is injected; `<title>` is read for the default page title.
+- `link` wins over `href` on plain left clicks; modified clicks (`Ctrl`/`Meta`/`Shift`/`Alt`, middle), `target="_blank"`, `download`, missing or invalid `link` fall through to native `href`.
+- Loading shows the built-in `<load>` state in the outlet; failures show `<error>Load failed: ...</error>` via `state()` and reset the current route.
+- `uigg:route` fires on `document` after every render with `{ key, qs, target, from, same }`.
+- `router` is hash-only: no history-mode paths, guards, regex params, or lazy imports.
+
+---
+
+## Fragment Include
+
+```html
+<include src="part.html" part="#detail"></include>
+```
+
+- Fetches `part.html` once and injects the whole body (or the element matching `part`) into the `<include>` element; nested includes load recursively.
+- Scripts are activated, custom elements are mounted, and `langLoad` runs after injection.
+- Fires a bubbling `uigg:include` event on the `<include>` element with `detail = { src, part }`.
+- Does not call `bind` automatically.
+
+---
+
+## Template Render & State
+
+### `render(template, data, target)`
+
+One-shot template rendering with `{key}` interpolation (word keys only) and `<each from="list" as="item">` loops.
+
+```js
+const row = render('<li class="row">{title} — {id}</li>', { title: 'Album', id: 12 })
+const list = render('<ul><each from="items" as="it"><li>{it.name}</li></each></ul>', { items })
+render(templateEl, data, '#target')   // replaces target children
+```
+
+`render()` is a static snapshot: call it again to refresh. Do not mix `render()` templates and `bind()` directives on the same subtree; separate them by container, or render first and `bind` the resulting nodes afterwards.
+
+### `state(target, name, html)`
+
+Switches a container into a built-in state. Recognized names: `load` (built-in `<load>`), `empty`, `error`, `done`, with an optional `html` message injected into the state element.
+
+```js
+state('#list', 'load')
+state('#list', 'empty')
+state('#list', 'error', 'Request failed')
+state('#list', 'done', 'Saved')
+```
+
+`state()` replaces the container content, so do not overlap it with a `bind()` root.
+
+---
+
+## AI Quick Reference
+
+The documentation publishes a single-page `llms.txt` cheat sheet at the site root (`/llms.txt`) covering reactive bind, router, include, render/state, forms, utilities, and pitfalls. It is linked from the document index (`get UIGG → AI quick reference`). Content is plain Markdown (`text/plain`).
+
+---
+
 ## Responsive Design
 
 UIGG uses **rem** as its responsive unit. The base calculation rule is **100px = 1rem** at the 640px design width. The framework automatically scales font sizes and layout based on the viewport width using `ResizeObserver`.
@@ -186,9 +342,8 @@ UIGG provides 40+ built-in components. Each component uses semantic custom HTML 
 | **Horn** | `<n>` | Floating badge / corner mark. Supports `[left]` positioning. Clickable with `.ico` |
 | **Notice** | `<notice>` | Scrolling announcement bar with pause-on-hover |
 | **Title** | `.title` / `.title-flex` | Section title decorators |
-| **Countdown** | `<countdown>` | Countdown timer via `Uigg.countdown(date)`. Displays days/hours/minutes/seconds |
 | **Reminder** | `<reminder>` | Reminder / info block with border |
-| **Load** | `<load>` | Auto-dismissing page loader (disappears when `Uigg.init()` completes) |
+| **Load** | `<load>` | Page loader state; also rendered by `state(el, 'load')` while router fetches |
 | **Top** | `.top` | Back-to-top floating button |
 | **Images** | `<images>` | Image upload component with thumbnail preview, multi-file support, delete buttons. `<images name="xxx">` integrates with Form API (`getData()` returns `[File, ..., 'url', ...]`). Drag-sort support |
 
@@ -249,7 +404,9 @@ UIGG forms use a structured layout:
 | `setData(obj)` | Populate form fields from a data object |
 | `reset()` | Reset all fields to their initial/default values |
 | `validate()` | Run HTML5 constraint validation. Returns `boolean`. Adds `.error` class to invalid `<item>` elements |
-| `submit(method, url, callback)` | Validate, collect data, and submit via fetch or form POST |
+| `validate()` | Run HTML5 constraint validation. Returns `boolean`. Adds `.error` class to invalid `<item>` elements |
+| `submit(fn)` | Validate, collect data, and call `await fn(data)` while submit buttons are disabled; without a function it falls back to native `HTMLFormElement.submit()` |
+| `toFormData()` | Collect values into a `FormData` object (arrays become `key[]`, files are appended) |
 
 ---
 
@@ -295,21 +452,25 @@ document.querySelector('[drag]').addEventListener('sort', e => {
 | Function | Description |
 |----------|-------------|
 | `$` / `$$` | Query shorthand (`document.querySelector` / `querySelectorAll`), also exposed as `Uigg.$` / `Uigg.$$` |
-| `setCookie(name, value, hours)` | Set a browser cookie |
-| `getCookie(name)` | Read a browser cookie |
-| `disable()` | Disable right-click, select, drag, copy, cut, and dev tools shortcuts |
+| `_()` | Create element shorthand: `_('li', 'cls', child)` |
+| `bind(root, state)` | Bind a reactive state object to a DOM subtree with directives and `{expr}` text |
+| `router(options)` | Start a hash router on an outlet (`Uigg.router`) |
+| `state(target, name, html)` | Switch a container into the `load` / `empty` / `error` / `done` state |
+| `render(template, data, target)` | One-shot template rendering with `{key}` and `<each>` |
+| `request(url, opts)` | Fetch wrapper with timeout (`timeout`, default 10000ms), abort signal and JSON response parsing |
+| `poll(fn, opts)` | Polling helper with backoff and page-visibility pause; returns a stop function |
+| `setCookie(name, value, hours)` / `getCookie(name)` | Cookie helpers |
+| `storage(key, value)` | Local storage helper |
+| `escapeHTML(str)` | Escape `& < > " '` for safe HTML output |
 | `tip(text, type)` | Show a centered toast notification |
-| `notify(text, align, time)` | Show a notification with sound |
-| `alert(message)` | Custom alert dialog |
-| `confirm(message)` | Custom confirm dialog (returns Promise) |
-| `prompt(message, default)` | Custom prompt dialog (returns Promise) |
-| `countdown(date)` | Start a countdown timer on `<countdown>` elements |
+| `notify(text, align, time)` / `notifyRemove(el)` | Show or dismiss notifications with sound |
+| `alert(message)` / `confirm(message)` / `prompt(message, default)` | Custom dialogs; confirm and prompt return Promises |
 | `touch(el, dir, callback, threshold)` | Swipe gesture detection |
 | `alone(el)` | Split text content into individual `<z>` wrap elements |
-| `mobile(bool)` | Enable/disable forced mobile mode |
-| `isMobileView()` | Check if currently in mobile viewport |
-| `notifyRemove(el)` | Programmatically dismiss a notification |
+| `zoom(list, index)` | Open the built-in image zoom viewer |
+| `mobile(bool)` / `isMobileView()` | Toggle/check forced mobile mode |
 | `initLang()` | Manually trigger language file reload |
+| `form(formEl)` / `images(root)` | Form controller and image upload component initializer |
 
 ### Uigg Global API
 
@@ -323,21 +484,27 @@ Uigg.alert('Notice')
 Uigg.confirm('Are you sure?').then(result => console.log(result))
 Uigg.prompt('Enter name:').then(value => console.log(value))
 
+// Reactive UI
+const s = Uigg.bind('#app', { count: 0, inc () { this.count++ } })
+Uigg.router({ el: '.clause', default: 'home' })
+Uigg.render('<p>{title}</p>', { title: 'Hi' }, '#slot')
+Uigg.state('#list', 'load')
+
 // Form
 Uigg.form(formEl).getData()     // collect form data
 Uigg.form(formEl).setData(obj)  // populate form
 Uigg.form(formEl).reset()       // reset to defaults
 Uigg.form(formEl).validate()    // validate
-Uigg.form(formEl).submit('POST', '/api', callback)
+Uigg.form(formEl).toFormData()  // FormData for upload
+await Uigg.form(formEl).submit(data => Uigg.request('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }))
 
 // Events & utilities
 Uigg.touch(el, 'left', callback)
-Uigg.countdown('2026-12-31')
 Uigg.mobile(true)
 Uigg.alone(document.querySelectorAll('h1'))
-Uigg.disable()
+Uigg.zoom(list, 0)
 
-// State
+// Misc
 Uigg.isMobileView()
 Uigg.setCookie('key', 'val', 24)
 Uigg.getCookie('key')
