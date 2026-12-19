@@ -1,5 +1,4 @@
 ready(() => {
-    const { $, $$, _, bind, escapeHTML } = Uigg
     $$('chat-cont,chat-tip').forEach(el => el.classList.add('anime-fade-in'))
     const chatMsg = $('chat-message')
     const chatControlAside = $('chat-control aside')
@@ -132,7 +131,7 @@ ready(() => {
             if(/\.(png|jpg|jpeg|webp|gif)$/.test(fileFormat)) chatControlAside.innerHTML += `<img src="${fileUrl}">`
             else if(/\.(mp4|webm)$/.test(fileFormat)) chatControlAside.innerHTML += `<video src="${fileUrl}" controls></video>`
             else if(/\.(mp3|ogg|wav|midi)$/.test(fileFormat)) chatControlAside.innerHTML += `<audio src="${fileUrl}" controls></audio>`
-            else chatControlAside.innerHTML += `<a download href="${fileUrl}"><i class="ico ico-file"></i>${escapeHTML(fileName)}</a>`
+            else chatControlAside.innerHTML += `<a download href="${fileUrl}"><i class="ico ico-file"></i>${esc(fileName)}</a>`
             focusEnd(chatControlAside)
         }
     })

@@ -1,5 +1,5 @@
 /*
- * uigg 3.3.0 (build 20261219)
+ * uigg 3.2.1 (build 20261219)
  * Project: https://ui.gg
  * Author: https://www.mixice.com
  * Github: https://github.com/mixice/uigg
@@ -30,7 +30,7 @@ const _ = (tag, ...args) => {
     }
     return el
 }
-const escapeHTML = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const language = navigator.language || navigator.userLanguage
 const isZH = /^zh(?:-|$)/i.test(language)
 let _anchorUid = 0
@@ -115,11 +115,11 @@ function createAlertDOM(message, extra = ''){
     dlg.innerHTML = `<dialog-cont>${message}</dialog-cont>${extra}<dialog-solve></dialog-solve>`
     return dlg
 }
-function btnHTML(label, id = ''){return `<button type="button" class="btn"${id ? ` id="${escapeHTML(id)}"` : ''}>${escapeHTML(label)}</button>`}
-function tip(str, type, time){
-    if(!isNaN(type)){time = +type; type = undefined}
+function btnHTML(label, id = ''){return `<button type="button" class="btn"${id ? ` id="${esc(id)}"` : ''}>${esc(label)}</button>`}
+function tip(str, color, time){
+    if(!isNaN(color)){time = +color; color = undefined}
     time ??= 3000
-    const tipEl = _('tip', {class:`center anime-zoom-in${type ? ' ' + type : ''}`})
+    const tipEl = _('tip', {class:`center anime-zoom-in${color ? ' ' + color : ''}`})
     tipEl.innerHTML = str
     document.body.appendChild(tipEl)
     tipEl.style.margin = `-${Math.round(tipEl.offsetHeight/2)}px 0 0 -${Math.round(tipEl.offsetWidth/2)}px`
@@ -635,7 +635,7 @@ function router(options = {}){
     const cache = new Map()
     const hooks = options.hooks || {}
     const loadOpt = options.load === undefined ? 'load' : options.load
-    const loadingCls = typeof loadOpt === 'string' ? loadOpt : ''
+    const loadStatus = typeof loadOpt === 'string' ? loadOpt : ''
     const timeout = options.timeout || 8000
     const splitExt = name => {
         const m = String(name).match(/^(.*)\.([a-z0-9]+)$/i)
@@ -691,9 +691,12 @@ function router(options = {}){
         const from = curKey
         curKey = key
         curQs = qs
-        const state = hashOf(key, qs)
+        const hash = hashOf(key, qs)
         const my = ++seq
-        if(loadingCls) el.classList.add(loadingCls)
+        if(loadStatus){
+            el.replaceChildren()
+            state(el, loadStatus)
+        }
         try{
             let html = cacheOn ? cache.get(key) : undefined
             if(html === undefined){
@@ -714,22 +717,21 @@ function router(options = {}){
             catch(err){ console.error(`[uigg] route hook "${key}" error:`, err) }
             try{
                 const t = typeof options.title === 'function'
-                    ? options.title(state, key, qs, doc.title)
+                    ? options.title(hash, key, qs, doc.title)
                     : (options.title ? options.title + (doc.title || key) : doc.title)
                 if(t) document.title = t
             }catch(err){ console.error('[uigg] route title error:', err) }
-            if(location.hash.slice(1) !== state) history.replaceState(null, '', '#' + state)
+            if(location.hash.slice(1) !== hash) history.replaceState(null, '', '#' + hash)
             emitRoute(key, qs, target, from)
             return true
         }catch(err){
             if(my !== seq) return false
-            el.innerHTML = `<div class="uigg-route-error" role="alert">Load failed: ${escapeHTML(key)}</div>`
+            el.replaceChildren()
+            state(el, 'error', 'Load failed: ' + esc(key))
             curKey = ''
             curQs = ''
             console.error('[uigg] route error:', err)
             return false
-        }finally{
-            if(my === seq && loadingCls) el.classList.remove(loadingCls)
         }
     }
     const parseLink = node => {
@@ -747,7 +749,11 @@ function router(options = {}){
         if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
         const node = e.target?.closest?.('[link]')
         if(!node) return
-        if(options.ignore && node.closest(options.ignore)) return
+        if(options.ignore && node.closest(options.ignore)){
+            const href = node.getAttribute('href') || ''
+            if(href.startsWith('#')) e.preventDefault()
+            return
+        }
         if(node.matches?.('[download], [target="_blank"]')) return
         const parsed = parseLink(node)
         if(!parsed) return
@@ -2356,15 +2362,15 @@ const Uigg = {
         }
         return mounted
     },
-    tip, alert: alertFn, confirm: confirmFn, prompt: promptFn, notify, notifyRemove, mobile, touch, alone, state, render, request, poll, zoom, money, date, setCookie, getCookie, storage, isMobileView, $, $$, _, escapeHTML, ready, initCopy, form: formController, formHooks, images: initImages, Images, lang: (key) => _langData ? (langRead(key, _langData) || key) : key, langReady: () => _langLoad || Promise.resolve(), langLoad: (root) => langLoad(root), bind, router,
+    tip, alert: alertFn, confirm: confirmFn, prompt: promptFn, notify, notifyRemove, mobile, touch, alone, state, render, request, poll, zoom, money, date, setCookie, getCookie, storage, isMobileView, $, $$, _, esc, ready, initCopy, form: formController, formHooks, images: initImages, Images, lang: (key) => _langData ? (langRead(key, _langData) || key) : key, langReady: () => _langLoad || Promise.resolve(), langLoad: (root) => langLoad(root), bind, router,
 }
 
 // ============ Boot ============
 initLang()
 ready(() => Uigg.init())
 const mount = root => Uigg.mount(root), lang = Uigg.lang, langReady = Uigg.langReady
-const globals = {mount, state, render, request, poll, zoom, money, date, tip, notify, touch, alone, lang, langReady, langLoad, form: formController, images: initImages, Images, mobile, setCookie, getCookie, storage, ready, initLang, initStack, bind, router}
+const globals = {$, $$, _, esc, mount, state, render, request, poll, zoom, money, date, tip, notify, touch, alone, lang, langReady, langLoad, form: formController, images: initImages, Images, mobile, setCookie, getCookie, storage, ready, initLang, initStack, bind, router}
 if(typeof window !== 'undefined') Object.assign(window, {Uigg}, globals)
 export {Uigg, Load, Music, Name, Nav, Tab, Pop, Menu, Scaler, Choice, Progress, Drop, Rate, Hop, Fold, Crumb, Notice, Swiper}
-export {Images, state, render, request, poll, zoom, money, date, tip, notify, touch, alone, mount, lang, langReady, mobile, setCookie, getCookie, storage, ready, bind, router, formController as form, initImages as images, initCustomElements, initPage, initLang, langLoad, initFullscreen, initAudio, initSmooth, initReturn, initTop, initPopLinks, initToggle, initAutoTextarea, initImages, initRandom, initClue, initStack, initCopy, initNotifyClose, initRange, initDrag, initForm}
+export {$, $$, _, esc, Images, state, render, request, poll, zoom, money, date, tip, notify, touch, alone, mount, lang, langReady, mobile, setCookie, getCookie, storage, ready, bind, router, formController as form, initImages as images, initCustomElements, initPage, initLang, langLoad, initFullscreen, initAudio, initSmooth, initReturn, initTop, initPopLinks, initToggle, initAutoTextarea, initImages, initRandom, initClue, initStack, initCopy, initNotifyClose, initRange, initDrag, initForm}
 export default Uigg

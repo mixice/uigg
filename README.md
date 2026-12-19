@@ -461,8 +461,8 @@ document.querySelector('[drag]').addEventListener('sort', e => {
 | `poll(fn, opts)` | Polling helper with backoff and page-visibility pause; returns a stop function |
 | `setCookie(name, value, hours)` / `getCookie(name)` | Cookie helpers |
 | `storage(key, value)` | Local storage helper |
-| `escapeHTML(str)` | Escape `& < > " '` for safe HTML output |
-| `tip(text, type)` | Show a centered toast notification |
+| `esc(str)` | Escape `& < > " '` for safe HTML output |
+| `tip(text, color, time)` | Show a centered toast notification; color: green/red/orange/white/black |
 | `notify(text, align, time)` / `notifyRemove(el)` | Show or dismiss notifications with sound |
 | `alert(message)` / `confirm(message)` / `prompt(message, default)` | Custom dialogs; confirm and prompt return Promises |
 | `touch(el, dir, callback, threshold)` | Swipe gesture detection |

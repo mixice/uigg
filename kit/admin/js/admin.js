@@ -1,5 +1,4 @@
 ready(() => {
-    const { $, $$, bind, escapeHTML } = Uigg
     const clause = $('.clause')
     const sider = $('.sider')
     if (!clause) return
@@ -57,7 +56,7 @@ ready(() => {
                 hits.push({ key, text })
             })
             // an empty state sits beside the list, never inside it: the list holds rows only
-            const rows = hits.map(h => `<li><a link="${escapeHTML(h.key)}" href="#${escapeHTML(h.key)}">${escapeHTML(h.text)}</a></li>`).join('')
+            const rows = hits.map(h => `<li><a link="${esc(h.key)}" href="#${esc(h.key)}">${esc(h.text)}</a></li>`).join('')
             list.innerHTML = rows
             setEmpty(list, rows ? '' : '<i class="ico ico-emot-pain"></i>no result')
         },
