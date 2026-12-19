@@ -262,7 +262,7 @@ img[uigg="pattern"] {background-size: 100px auto;background-repeat: repeat;}
 [class*="anime-"] {animation-duration: .6s;animation-fill-mode: both;}
 .anime-spasm {animation-duration: .3s;animation-fill-mode: none;animation-name: anime-spasm;}
 .anime-bounce-in,.anime-bounce-in-down,.anime-bounce-in-left,.anime-bounce-in-right,.anime-bounce-in-up {animation-timing-function: cubic-bezier(.215, .61, .355, 1);animation-duration: 1s;}
-.anime-shrink-in,.anime-shrink-out,.anime-shrink-in-enlarge,.anime-shrink-out-enlarge {animation-duration: 2s;animation-fill-mode: both;}
+.anime-shrink-in,.anime-shrink-out,.anime-shrink-in-enlarge,.anime-shrink-out-enlarge {animation-duration: 2s;}
 
 .anime-rotate {animation-name: anime-rotate;animation-timing-function: linear;}
 .anime-beat-x {animation-name: anime-beat-x;}
@@ -666,7 +666,7 @@ input[type="month"]::before {content: '\e7bb';}
 }
 
 :where(choice, select, textarea,
-input:not([type="range"],[type="file"],[type="color"])) {border: 1px var(--eee) solid;width: 100%;height: 50px;}
+input:not([type="range"],[type="file"],[type="color"],[type="radio"],[type="checkbox"])) {border: 1px var(--eee) solid;width: 100%;height: 50px;}
 choice.active,
 select:focus,
 input:not([readonly]):focus,
@@ -767,7 +767,7 @@ images {flex: 1;min-width: 0;max-width: max-content;flex-wrap: wrap;overflow: hi
     }
 
     :where(choice, select, textarea,
-    input:not([type="range"],[type="file"],[type="color"])) {height: .7rem;}
+    input:not([type="range"],[type="file"],[type="color"],[type="radio"],[type="checkbox"])) {height: .7rem;}
     .select::after,
     choice::after,
     .input i,
@@ -819,6 +819,7 @@ images {flex: 1;min-width: 0;max-width: max-content;flex-wrap: wrap;overflow: hi
 /* page */
 page {
     * {height: 50px;border-radius: 2px;text-align: center;margin: 2px;line-height: 50px;}
+    .ico {margin: 2px;display: flex;align-items: center;}
     &,
     ul {display: flex;align-items: center;justify-content: center;}
     ul {
@@ -843,11 +844,12 @@ page {
 @media (width <= 640px){
     page {
         * {height: .7rem;border-radius: .02rem;margin: .02rem;line-height: .7rem;}
+        .ico {margin: .02rem;}
         ul {
             a,
             span,
             input {font-size: .22rem;}
-            display: none;
+            a {display: none;}
         }
         a,
         button {width: .7rem;}
@@ -881,6 +883,7 @@ table {width: 100%;border-collapse: collapse;
     th,
     td {vertical-align: middle;text-align: center;height: 50px;padding: 0 10px;border: 0;}
     th {text-transform: capitalize;position: sticky;left: 0;border-right: 1px var(--000-1) solid;z-index: 1;}
+    .thumb img {height: 40px;width: auto;}
     thead {
         th, td {font-weight: bold;text-transform: capitalize;border-bottom: 2px var(--color) solid;}
     }
@@ -897,9 +900,13 @@ table {width: 100%;border-collapse: collapse;
 }
 
 @media (width <= 640px){
+    table {
+        th, td {padding: .1rem;}
+    }
     .table {
         th,
         td {height: .7rem;padding: .1rem;}
+        .thumb img {height: .5rem;}
         &[stack] {display: block;
             thead,tfoot {display: none;}
             tbody {display: block;
@@ -1148,7 +1155,6 @@ body > load {position: fixed;inset: 0;width: 100vw;height: 100dvh;z-index: 999;b
 empty  {color: var(--ddd);}
 error {color: var(--red);}
 done {color: var(--green);}
-/* loading state for containers, e.g. router `load: 'load'` */
 
 @media (width <= 640px){
     load,
@@ -1346,10 +1352,13 @@ dialog {border-radius: .2rem;margin: 1rem auto;padding: .2rem;max-height: calc(1
 [zoom] {cursor: pointer;}
 html:has(swiper.zoom) {overflow: hidden;}
 swiper.zoom {position: fixed;inset: 0;z-index: 9999;max-height: none;overflow: hidden;background-color: var(--000-9);color: white;
-    swiper-prev.ico, swiper-next.ico {color: white;}
+    swiper-prev.ico, swiper-next.ico, .ico-close {color: white;}
     .ico-close {position: absolute;top: 0;right: 0;width: 50px;height: 50px;display: flex;align-items: center;cursor: pointer;background-color: var(--000-3);}
     span {position: absolute;bottom: 20px;left: 50%;transform: translateX(-50%);z-index: 2;background-color: var(--000-3);padding: 5px 10px;border-radius: 100px;}
     &:has(swiper-slide:only-child) swiper-arrow {display: none;}
+    swiper-slide {display: flex;align-items: center;justify-content: center;
+        img {width: auto;height: auto;max-width: 100%;max-height: 100%;}
+    }
 }
 @media (width <= 640px){
     swiper.zoom {
