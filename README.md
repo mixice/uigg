@@ -94,7 +94,7 @@ git clone https://github.com/mixice/uigg.git
 
 ### Download
 
-Download the ZIP directly from the [official website](https://ui.gg/uigg.zip).
+Download the ZIP directly from the [official website](https://ui.gg/kit.zip).
 
 Design templates are also available: [Adobe XD](https://ui.gg/xd.zip) · [Figma](https://www.figma.com/@mixice)
 
