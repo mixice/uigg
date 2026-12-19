@@ -29,19 +29,19 @@
             <drop>
                 <drop-list>
                     <ul>
-                        <li><a link="industry">industry</a></li>
-                        <li><a link="information">information</a></li>
-                        <li><a link="classify">classify</a></li>
+                        <li><a link="industry" href="#industry">industry</a></li>
+                        <li><a link="information" href="#information">information</a></li>
+                        <li><a link="classify" href="#classify">classify</a></li>
                     </ul>
                 </drop-list>
             </drop>
         </div>
         <u></u>
         <div class="head-cont center">
-            <a class="mailbox" link="mailbox"><i class="ico ico-mail"></i>unread<span>3</span></a>
+            <a class="mailbox" link="mailbox" href="#mailbox"><i class="ico ico-mail"></i>unread<span>3</span></a>
             <div class="head-info center">
                 <span>welcome<em>mixice</em></span>
-                <a link="user" class="ico ico-circular-user"></a>
+                <a link="user" class="ico ico-circular-user" href="#user"></a>
                 <a class="fullscreen co-orange"></a>
                 <a id="logout" class="ico ico-close co-red"></a>
             </div>
@@ -51,17 +51,17 @@
     <section class="subject">
         <!------------------------------------------sider start------------------------------------------>
         <section class="sider">
-            <div class="sider-search"><input type="text"><button class="ico ico-search" link="search"></button></div>
+            <div class="sider-search"><input type="text" model.trim="keyword" @keydown="onKey"><button class="ico ico-search" type="button" @click.stop.prevent="search"></button></div>
             <fold>
                 <h6>basic</h6>
-                <fold-group><fold-title><a link="home"><i class="ico ico-home"></i>home</a></fold-title></fold-group>
-                <fold-group><fold-title><a link="article"><i class="ico ico-document"></i>article</a></fold-title></fold-group>
-                <fold-group><fold-title><a link="fold"><i class="ico ico-knowledge"></i>fold</a></fold-title></fold-group>
-                <fold-group><fold-title><a link="form"><i class="ico ico-file"></i>form</a></fold-title></fold-group>
-                <fold-group><fold-title><a link="list"><i class="ico ico-list"></i>list</a></fold-title></fold-group>
-                <fold-group><fold-title><a link="step"><i class="ico ico-circular-button"></i>step</a></fold-title></fold-group>
-                <fold-group><fold-title><a link="tab"><i class="ico ico-layer"></i>tab</a></fold-title></fold-group>
-                <fold-group><fold-title><a link="table"><i class="ico ico-table"></i>table</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="home" href="#home"><i class="ico ico-home"></i>home</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="article" href="#article"><i class="ico ico-document"></i>article</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="fold" href="#fold"><i class="ico ico-knowledge"></i>fold</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="form" href="#form"><i class="ico ico-file"></i>form</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="list" href="#list"><i class="ico ico-list"></i>list</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="step" href="#step"><i class="ico ico-circular-button"></i>step</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="tab" href="#tab"><i class="ico ico-layer"></i>tab</a></fold-title></fold-group>
+                <fold-group><fold-title><a link="table" href="#table"><i class="ico ico-table"></i>table</a></fold-title></fold-group>
                 <h6>subset</h6>
                 <fold-group>
                     <fold-title><a><i class="ico ico-circular-user"></i>user</a></fold-title>

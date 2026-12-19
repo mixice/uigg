@@ -1,4 +1,4 @@
-/* color */
+﻿/* color */
 body {background: var(--flash);}
 .shadow {box-shadow: var(--shadow);}
 :where(.ico) {color: var(--color);}
@@ -386,9 +386,7 @@ reminder {background-color: var(--flash);border-color: var(--light);border-radiu
 
 
 /* clause router */
-.clause {transition: opacity .2s;
-	&.loading {opacity: .35;pointer-events: none;}
-}
+.clause.load {opacity: .35;}
 .sider {
 	a.active {background: var(--flash);color: var(--333);
 		i {color: var(--333);}
@@ -399,3 +397,5 @@ reminder {background-color: var(--flash);border-color: var(--light);border-radiu
 		&:hover {background: var(--deep);}
 	}
 }
+/* router load failure */
+.uigg-route-error {padding: 20px;color: var(--red);}

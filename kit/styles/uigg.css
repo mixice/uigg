@@ -1148,6 +1148,8 @@ body > load {position: fixed;inset: 0;width: 100vw;height: 100dvh;z-index: 999;b
 empty  {color: var(--ddd);}
 error {color: var(--red);}
 done {color: var(--green);}
+/* loading state for containers, e.g. router `load: 'load'` */
+.load {opacity: .5;pointer-events: none;}
 
 @media (width <= 640px){
     load,

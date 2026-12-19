@@ -33,7 +33,7 @@
             <input type="text" placeholder="search">
             <a class="ico ico-search"></a>
         </chat-title>
-        <chat-list>
+        <chat-list @click="openChat">
             <li>
                 <a class="active"><em class="avatar" uigg="avatar"></em>
                     <div class="flex-auto">
@@ -82,7 +82,7 @@
             <a class="ico ico-camera"></a>
             <a class="ico ico-user-group"></a>
             <a class="ico ico-set"></a>
-            <x class="ico ico-close"></x>
+            <x class="ico ico-close" @click="closeChat"></x>
         </chat-title>
         <chat-message>
             <li>
@@ -117,13 +117,13 @@
             </li>
         </chat-message>
         <chat-tool>
-            <a class="ico ico-emot-smile"></a>
-            <chat-tip><div uigg="emot"></div></chat-tip>
-            <a class="ico ico-folder-empty"><input type="file"></a>
+            <a class="ico ico-emot-smile" @click="tipOpen = !tipOpen"></a>
+            <chat-tip :style="tipOpen ? 'display:block' : null" @click="pickEmot"><div uigg="emot"></div></chat-tip>
+            <a class="ico ico-folder-empty"><input type="file" @change="pickFile"></a>
         </chat-tool>
         <chat-control>
-            <aside contenteditable="true"></aside>
-            <a class="ico ico-arrow-enter"></a>
+            <aside contenteditable="true" @keyup="saveCaret" @mouseup="saveCaret" @input="saveCaret" @keydown="onKey" @dragstart="dragStart" @dragover="dragOver" @drop="onDrop" @dragend="dragEnd" @click="placeCaret"></aside>
+            <a class="ico ico-arrow-enter" @click="send"></a>
         </chat-control>
     </chat-cont>
 </chat>
